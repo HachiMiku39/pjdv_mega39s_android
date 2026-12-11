@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_subtitle">Hatsune Miku: Project DIVA MEGA39’s</string>
+    <string name="home_status_ready">Ready to play</string>
+    <string name="home_status_setup">Setup required</string>
+    <string name="home_chip_xci_ok">XCI ready</string>
+    <string name="home_chip_xci_missing">XCI needed</string>
+    <string name="home_chip_keys_ok">Keys ready</string>
+    <string name="home_chip_keys_missing">Keys needed</string>
+    <string name="home_chip_mods_active">%1$d mods active</string>
+    <string name="home_chip_unlock_on">Full unlock</string>
+    <string name="home_section_setup">Game Files &amp; Keys</string>
+    <string name="home_section_display">Display &amp; Performance</string>
+    <string name="home_section_controls">Controls &amp; Haptics</string>
+    <string name="home_section_gameplay">Gameplay &amp; Enhancements</string>
+    <string name="home_section_language">Language</string>
+    <string name="home_section_tools">Library &amp; Diagnostics</string>
+    <string name="home_unlock_title">Unlock all songs, difficulties &amp; costumes</string>
+    <string name="home_unlock_subtitle">Skip the first-launch tutorial and unlock all difficulties, modules &amp; accessories (preserves existing scores).</string>
+    <string name="home_haptics_title">Virtual controller vibration</string>
+    <string name="home_haptics_subtitle">Tactile haptic feedback when pressing on-screen buttons and sticks.</string>
+    <string name="home_font_subtitle">Replaces in-game lyrics, song titles, and module names with Google Sans.</string>
+    <string name="home_show_tools">Show advanced tools</string>
+    <string name="home_hide_tools">Hide advanced tools</string>
+
+    <string name="lang_title">App &amp; Game Language</string>
+    <string name="lang_subtitle">Matches game language to app language; falls back to Japanese if unsupported by the game.</string>
+    <string name="lang_fallback_note">Game language: %1$s</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_hans">简体中文</string>
+    <string name="lang_zh_hant">繁體中文</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_game_ja_fallback">Japanese (fallback)</string>
+
+    <string name="mod_center_title">Mod Center</string>
+    <string name="mod_summary_count">%1$d active · %2$d installed</string>
+    <string name="mod_stock_mode">Disable all</string>
+    <string name="mod_disabled_all">Disabled %1$d mods (stock mode).</string>
+    <string name="mod_verify">Verify</string>
+    <string name="mod_verify_ok">All %1$d mods verified · no conflicts found.</string>
+    <string name="mod_verify_issues">%1$d issue(s) found: %2$s</string>
+    <string name="mod_browse_gamebanana">Browse GameBanana</string>
+    <string name="mod_section_downloads">Downloads</string>
+    <string name="mod_section_active">Active</string>
+    <string name="mod_section_disabled">Disabled</string>
+    <string name="mod_empty_title">No mods installed</string>
+    <string name="mod_empty_body">Browse GameBanana in-app or import a Switch LayeredFS ZIP / folder containing romfs/. Compatible packs activate automatically.</string>
+    <string name="mod_meta">%1$d files · %2$s</string>
+    <string name="mod_cat_song">Song</string>
+    <string name="mod_cat_module">Costume</string>
+    <string name="mod_cat_font">Font</string>
+    <string name="mod_cat_ui">UI</string>
+    <string name="mod_cat_pack">Pack</string>
+    <string name="mod_delete">Remove</string>
+    <string name="mod_delete_title">Remove mod?</string>
+    <string name="mod_delete_message">Remove “%1$s” from PJDV? Your original ZIP or folder will not be affected.</string>
+    <string name="mod_deleted">Removed “%1$s”.</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="mod_dl_downloading">Downloading</string>
+    <string name="mod_dl_installing">Extracting &amp; installing…</string>
+    <string name="mod_dl_completed">Installed &amp; active</string>
+    <string name="mod_dl_completed_disabled">Installed (disabled due to conflict)</string>
+    <string name="mod_dl_failed">Failed</string>
+    <string name="mod_dl_cancelled">Cancelled</string>
+    <string name="mod_dl_clear_finished">Clear finished</string>
+    <string name="mod_dl_dismiss">Dismiss</string>
+    <string name="mod_dl_started_banner">Downloading “%1$s”</string>
+    <string name="mod_dl_view_progress">View progress</string>
+    <string name="mod_dl_active_badge">%1$d downloading</string>
+    <string name="mod_dl_unsupported_archive">Only ZIP archives can be installed directly (received: %1$s).</string>
+    <string name="mod_browser_title">GameBanana · MEGA39’s</string>
+    <string name="mod_browser_close">Close</string>
+    <string name="mod_browser_back">Back</string>
+    <string name="mod_browser_forward">Forward</string>
+    <string name="mod_browser_reload">Reload</string>
+</resources>

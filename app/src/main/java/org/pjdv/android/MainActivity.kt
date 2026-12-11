@@ -1,5 +1,6 @@
 package org.pjdv.android
 
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
@@ -63,6 +64,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguagePreference.wrapContext(newBase))
+    }
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
         (::guest.isInitialized && guest.showingGame &&
             window.decorView.findViewWithTag<GuestPadView>(GuestPadView.gameTag)?.forwardMotion(event)==true) ||
@@ -190,16 +194,48 @@ private enum class Page(val label: Int) { Library(R.string.game_files), Mods(R.s
 private fun PreviewApp(session: PreviewSession, guest: GuestLaunchModel, request: GameFileRequest?, onOpened: (GameFileRequest) -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("appearance", 0) }
-    var dynamic by remember { mutableStateOf(prefs.getBoolean("dynamic", false)) }
+    var dynamic by remember { mutableStateOf(prefs.getBoolean("dynamic", Build.VERSION.SDK_INT >= 31)) }
     val dark = isSystemInDarkTheme()
     val scheme = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme(primary = Color(0xff79dec5), secondary = Color(0xffa3cdc5),
-            primaryContainer = Color(0xff104d44), onPrimaryContainer = Color(0xffa0f4db),
-            surface = Color(0xff101717), surfaceContainer = Color(0xff182221))
-        else -> lightColorScheme(primary = Color(0xff006c57), secondary = Color(0xff39685e),
-            primaryContainer = Color(0xffacefd9), onPrimaryContainer = Color(0xff063a2f),
-            surface = Color(0xfff4f8f5), surfaceContainer = Color(0xffe8f0eb))
+        dark -> darkColorScheme(
+            primary = Color(0xff76d9c2),
+            onPrimary = Color(0xff00382d),
+            primaryContainer = Color(0xff005142),
+            onPrimaryContainer = Color(0xff93f5de),
+            secondary = Color(0xffb1ccc4),
+            onSecondary = Color(0xff1c352f),
+            secondaryContainer = Color(0xff334b45),
+            onSecondaryContainer = Color(0xffcde8e0),
+            tertiary = Color(0xffa9cbe3),
+            tertiaryContainer = Color(0xff294a5e),
+            surface = Color(0xff0e1513),
+            surfaceContainerLowest = Color(0xff090f0e),
+            surfaceContainerLow = Color(0xff161d1b),
+            surfaceContainer = Color(0xff1a211f),
+            surfaceContainerHigh = Color(0xff252b29),
+            surfaceContainerHighest = Color(0xff303634),
+            outlineVariant = Color(0xff3f4946)
+        )
+        else -> lightColorScheme(
+            primary = Color(0xff006b57),
+            onPrimary = Color(0xffffffff),
+            primaryContainer = Color(0xff93f5de),
+            onPrimaryContainer = Color(0xff002019),
+            secondary = Color(0xff4a635c),
+            onSecondary = Color(0xffffffff),
+            secondaryContainer = Color(0xffcde8e0),
+            onSecondaryContainer = Color(0xff06201a),
+            tertiary = Color(0xff416277),
+            tertiaryContainer = Color(0xffc5e7ff),
+            surface = Color(0xfff5fbf8),
+            surfaceContainerLowest = Color(0xffffffff),
+            surfaceContainerLow = Color(0xffeff5f2),
+            surfaceContainer = Color(0xffe9efec),
+            surfaceContainerHigh = Color(0xffe3eae6),
+            surfaceContainerHighest = Color(0xffdde4e1),
+            outlineVariant = Color(0xffbfc9c5)
+        )
     }
     ShaderPreferenceBinding(session)
     MaterialTheme(colorScheme = scheme) {
@@ -230,7 +266,7 @@ private fun PreviewApp(session: PreviewSession, guest: GuestLaunchModel, request
                 val rail = maxWidth >= 720.dp || maxWidth >= 520.dp && maxWidth > maxHeight
                 val body = @Composable {
                     when (page) {
-                        Page.Mods -> GameModPanel(androidx.lifecycle.viewmodel.compose.viewModel())
+                        Page.Mods -> GameModPanel(androidx.lifecycle.viewmodel.compose.viewModel(), session.fold)
                         Page.Preview -> PreviewScreen(session)
                         Page.Library -> GameFilesScreen(request, onOpened, session, guest)
                         Page.Device -> DeviceScreen(session, dynamic, showPreview = { select(Page.Preview) }) {
@@ -390,6 +426,54 @@ private fun AdaptivePanes(
     }
 }
 
+/** Balanced two-pane adaptive layout for unfolded foldables, book mode, and tabletop mode. */
+@Composable
+internal fun AdaptiveTwoPane(
+    fold: FoldGeometry?,
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+    single: @Composable () -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        var origin by remember { mutableStateOf(IntOffset.Zero) }
+        val split = fold?.takeIf { it.separating || it.halfOpen }
+        val width = maxWidth
+        val height = maxHeight
+        val horizontal = split?.horizontal == true
+        val limit = if (horizontal) height else width
+        val firstEnd = split?.let {
+            with(density) { (if (horizontal) it.top - origin.y else it.left - origin.x).toDp() }
+        }
+        val secondStart = split?.let {
+            with(density) { (if (horizontal) it.bottom - origin.y else it.right - origin.x).toDp() }
+        }
+        val hasSplit = firstEnd != null && secondStart != null && firstEnd > 0.dp && secondStart < limit
+        Box(Modifier.fillMaxSize().onGloballyPositioned {
+            val p = it.positionInWindow()
+            origin = IntOffset(p.x.roundToInt(), p.y.roundToInt())
+        }) {
+            when {
+                hasSplit && horizontal -> Column(Modifier.fillMaxSize()) {
+                    first(Modifier.fillMaxWidth().height(firstEnd!!))
+                    Spacer(Modifier.height((secondStart!! - firstEnd).coerceAtLeast(0.dp)))
+                    second(Modifier.weight(1f).fillMaxWidth())
+                }
+                hasSplit -> Row(Modifier.fillMaxSize()) {
+                    first(Modifier.fillMaxHeight().width(firstEnd!!))
+                    Spacer(Modifier.width((secondStart!! - firstEnd).coerceAtLeast(0.dp)))
+                    second(Modifier.weight(1f).fillMaxHeight())
+                }
+                width >= 600.dp -> Row(Modifier.fillMaxSize()) {
+                    first(Modifier.weight(0.46f).fillMaxHeight())
+                    second(Modifier.weight(0.54f).fillMaxHeight())
+                }
+                else -> single()
+            }
+        }
+    }
+}
+
 @Composable
 private fun PreviewControls(session: PreviewSession, modifier: Modifier) {
     val diag = session.diagnostics
@@ -452,51 +536,77 @@ private fun DeviceScreen(session: PreviewSession, dynamic: Boolean, showPreview:
     val diag = session.diagnostics
     val unknown = stringResource(R.string.unknown)
     val deviceBlock = @Composable {
-        SectionHeading(R.string.device_details)
-        InfoRow(stringResource(R.string.model), "${Build.MANUFACTURER} ${Build.MODEL}")
-        InfoRow(stringResource(R.string.system), "Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}")
-        if (Build.VERSION.SDK_INT >= 31)
-            InfoRow(stringResource(R.string.soc), "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}")
-        val fold = session.fold
-        InfoRow(stringResource(R.string.posture), stringResource(when {
-            fold == null -> R.string.single
-            !fold.halfOpen -> R.string.flat
-            fold.horizontal -> R.string.tabletop
-            else -> R.string.book
-        }))
-        if (Build.VERSION.SDK_INT >= 31) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = dynamic,
-                role = Role.Switch, onValueChange = chooseColors), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.color_theme), modifier = Modifier.weight(1f))
-                Switch(checked = dynamic, onCheckedChange = null)
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeading(R.string.device_details)
+                InfoRow(stringResource(R.string.model), "${Build.MANUFACTURER} ${Build.MODEL}")
+                InfoRow(stringResource(R.string.system), "Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}")
+                if (Build.VERSION.SDK_INT >= 31)
+                    InfoRow(stringResource(R.string.soc), "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}")
+                val fold = session.fold
+                InfoRow(stringResource(R.string.posture), stringResource(when {
+                    fold == null -> R.string.single
+                    !fold.halfOpen -> R.string.flat
+                    fold.horizontal -> R.string.tabletop
+                    else -> R.string.book
+                }))
+                if (Build.VERSION.SDK_INT >= 31) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = dynamic,
+                        role = Role.Switch, onValueChange = chooseColors), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.color_theme), style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Switch(checked = dynamic, onCheckedChange = null)
+                    }
+                }
             }
         }
     }
     val graphicsBlock = @Composable {
-        SectionHeading(R.string.graphics)
-        InfoRow(stringResource(R.string.gpu), diag.gpu.ifBlank { unknown })
-        InfoRow(stringResource(R.string.driver), if (diag.gpu.isEmpty()) unknown else diag.driver.toString())
-        InfoRow(stringResource(R.string.api), diag.api.ifBlank { unknown })
-        InfoRow(stringResource(R.string.validation), stringResource(
-            if (diag.gpu.isEmpty()) R.string.unknown else if (diag.validation) R.string.enabled else R.string.inactive))
-        InfoRow(stringResource(R.string.output_size), if (diag.width > 0) "${diag.width} × ${diag.height}" else unknown)
-        InfoRow(stringResource(R.string.frames), diag.frames.toString())
-        ShaderSettings(session, showPreview)
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeading(R.string.graphics)
+                InfoRow(stringResource(R.string.gpu), diag.gpu.ifBlank { unknown })
+                InfoRow(stringResource(R.string.driver), if (diag.gpu.isEmpty()) unknown else diag.driver.toString())
+                InfoRow(stringResource(R.string.api), diag.api.ifBlank { unknown })
+                InfoRow(stringResource(R.string.validation), stringResource(
+                    if (diag.gpu.isEmpty()) R.string.unknown else if (diag.validation) R.string.enabled else R.string.inactive))
+                InfoRow(stringResource(R.string.output_size), if (diag.width > 0) "${diag.width} × ${diag.height}" else unknown)
+                InfoRow(stringResource(R.string.frames), diag.frames.toString())
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ShaderSettings(session, showPreview)
+            }
+        }
     }
     // The same pane calculation as the preview keeps text and controls away from a hinge.
     AdaptivePanes(session.fold,
-        first = { m -> Column(m.verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) { deviceBlock() } },
-        second = { m -> Column(m.verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) { graphicsBlock() } },
+        first = { m -> Column(m.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) { deviceBlock() } },
+        second = { m -> Column(m.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) { graphicsBlock() } },
         single = {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) { deviceBlock(); graphicsBlock() }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.device), style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                deviceBlock()
+                graphicsBlock()
+            }
         })
 }
 
 @Composable
 private fun SectionHeading(title: Int) {
-    Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
 }

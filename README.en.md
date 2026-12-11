@@ -1,8 +1,16 @@
 # PJDV M39 for Android
 
-[中文](README.md) · [Download preview7](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview7) · [Developer handoff](GEMINI_HANDOFF.md)
+[中文](README.md) · [Download preview8](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview8) · [Developer handoff](GEMINI_HANDOFF.md)
 
 PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39’s on ARM64 Android devices with Vulkan. The APK includes a pinned Eden core with PJDV’s launcher, input handling and game-specific settings. The minimum Android version is 9 (API 28).
+
+## Android 0.1.0-preview8
+
+- The 1080p option uses the docked 1× rendering configuration. Native and 720p modes offer 30 or 60 FPS targets. 1080p/60 remains experimental.
+- With the supported Japanese 1.0.9 save layout, fresh profiles unlock song difficulties, outfits and accessories and skip the introductory tutorial. Existing profiles keep scores and receive a one-time `sys.dat.unlock-backup-v1` backup before changes.
+- Browse GameBanana in the Mod Center, track downloads and install compatible ZIPs. You can enable, disable, verify or remove packs, or start with mods disabled. [Mega Mix+ mod directory](https://gamebanana.com/games/16522)
+- Switch virtual controller vibration on or off in the launcher or in-game menu. The Material 3 launcher supports two-pane foldable layouts and tabletop mode.
+- The launcher starts in English. Choose English, Simplified Chinese, Traditional Chinese or Japanese in settings. The Japanese game uses Japanese when English is selected.
 
 ## Install and play
 

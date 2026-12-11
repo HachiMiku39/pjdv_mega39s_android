@@ -42,6 +42,9 @@ internal fun attachGameOverlayMenu(activity: Activity, frame: FrameLayout, pad: 
                                 else R.string.game_overlay_controller).apply {
             isCheckable = true; isChecked = pad.virtualControlsEnabled
         }
+        popup.menu.add(0, 3, 2, R.string.game_overlay_haptics).apply {
+            isCheckable = true; isChecked = pad.virtualHapticsEnabled
+        }
         popup.setOnMenuItemClickListener { item ->
             when(item.itemId) {
                 1 -> {
@@ -52,6 +55,7 @@ internal fun attachGameOverlayMenu(activity: Activity, frame: FrameLayout, pad: 
                     true
                 }
                 2 -> { pad.setVirtualControlsEnabled(!pad.virtualControlsEnabled); true }
+                3 -> { pad.setVirtualHapticsEnabled(!pad.virtualHapticsEnabled); true }
                 else -> false
             }
         }

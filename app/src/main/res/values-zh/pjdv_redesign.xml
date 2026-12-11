@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_subtitle">初音未来 Project DIVA MEGA39’s</string>
+    <string name="home_status_ready">已就绪</string>
+    <string name="home_status_setup">待配置</string>
+    <string name="home_chip_xci_ok">XCI 已就绪</string>
+    <string name="home_chip_xci_missing">需选择 XCI</string>
+    <string name="home_chip_keys_ok">密钥已就绪</string>
+    <string name="home_chip_keys_missing">需导入密钥</string>
+    <string name="home_chip_mods_active">已启用 %1$d 个 Mod</string>
+    <string name="home_chip_unlock_on">默认全解锁</string>
+    <string name="home_section_setup">游戏文件与密钥</string>
+    <string name="home_section_display">画面与性能</string>
+    <string name="home_section_controls">操控与震动</string>
+    <string name="home_section_gameplay">游戏增强</string>
+    <string name="home_section_language">语言设置</string>
+    <string name="home_section_tools">曲库与诊断工具</string>
+    <string name="home_unlock_title">默认解锁全部难度与时装</string>
+    <string name="home_unlock_subtitle">开局跳过新手教程，默认开放全歌曲难度、服装和饰品（完整保留已有成绩）。</string>
+    <string name="home_haptics_title">虚拟手柄震动反馈</string>
+    <string name="home_haptics_subtitle">按下屏幕虚拟按键和摇杆时提供清脆触觉震动。</string>
+    <string name="home_font_subtitle">使用 Google Sans 替换歌词、歌名和服装名称显示。</string>
+    <string name="home_show_tools">展开曲库与高级工具</string>
+    <string name="home_hide_tools">收起曲库与高级工具</string>
+
+    <string name="lang_title">软件与游戏语言</string>
+    <string name="lang_subtitle">游戏语言自动跟随软件语言；若游戏不支持该语言则回退至日语。</string>
+    <string name="lang_fallback_note">当前游戏内语言：%1$s</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_hans">简体中文</string>
+    <string name="lang_zh_hant">繁體中文</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_game_ja_fallback">日语（自动回退）</string>
+
+    <string name="mod_center_title">Mod 管理中心</string>
+    <string name="mod_summary_count">已启用 %1$d / 共 %2$d 个</string>
+    <string name="mod_stock_mode">全部停用</string>
+    <string name="mod_disabled_all">已停用 %1$d 个 Mod（已切换纯净模式）。</string>
+    <string name="mod_verify">校验完整性</string>
+    <string name="mod_verify_ok">已校验 %1$d 个 Mod，无文件冲突。</string>
+    <string name="mod_verify_issues">发现 %1$d 个问题：%2$s</string>
+    <string name="mod_browse_gamebanana">浏览 GameBanana</string>
+    <string name="mod_section_downloads">下载队列</string>
+    <string name="mod_section_active">已启用</string>
+    <string name="mod_section_disabled">已停用</string>
+    <string name="mod_empty_title">尚未安装 Mod</string>
+    <string name="mod_empty_body">可在内置浏览器直接逛 GameBanana 下载，或导入包含 romfs/ 的 Switch LayeredFS ZIP / 文件夹。兼容的资源包会自动启用。</string>
+    <string name="mod_meta">%1$d 个文件 · %2$s</string>
+    <string name="mod_cat_song">歌曲</string>
+    <string name="mod_cat_module">服装</string>
+    <string name="mod_cat_font">字体</string>
+    <string name="mod_cat_ui">界面</string>
+    <string name="mod_cat_pack">资源包</string>
+    <string name="mod_delete">移除</string>
+    <string name="mod_delete_title">移除 Mod？</string>
+    <string name="mod_delete_message">确定从 PJDV 中移除「%1$s」吗？不会删除你手机上的原始压缩包或文件夹。</string>
+    <string name="mod_deleted">已移除「%1$s」。</string>
+    <string name="cancel">取消</string>
+
+    <string name="mod_dl_downloading">下载中</string>
+    <string name="mod_dl_installing">正在解压安装…</string>
+    <string name="mod_dl_completed">已安装并启用</string>
+    <string name="mod_dl_completed_disabled">已安装（存在冲突，暂未启用）</string>
+    <string name="mod_dl_failed">下载或安装失败</string>
+    <string name="mod_dl_cancelled">已取消</string>
+    <string name="mod_dl_clear_finished">清除已完成</string>
+    <string name="mod_dl_dismiss">清除</string>
+    <string name="mod_dl_started_banner">已加入下载队列：%1$s</string>
+    <string name="mod_dl_view_progress">查看进度</string>
+    <string name="mod_dl_active_badge">下载中 %1$d</string>
+    <string name="mod_dl_unsupported_archive">仅支持直接安装 ZIP 格式的 Mod 压缩包（当前文件：%1$s）。</string>
+    <string name="mod_browser_title">GameBanana · MEGA39’s</string>
+    <string name="mod_browser_close">关闭</string>
+    <string name="mod_browser_back">后退</string>
+    <string name="mod_browser_forward">前进</string>
+    <string name="mod_browser_reload">刷新</string>
+</resources>

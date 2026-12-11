@@ -18,10 +18,18 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.yuzu.yuzu_emu.NativeLibrary
 import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard.KeyboardConfig
 import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard.KeyboardData
@@ -39,21 +47,26 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         private val sessionActive = AtomicBoolean()
         @Volatile private var nativeInitialized = false
         fun root(context: Context): File = context.filesDir.toPath().toRealPath().resolve("eden").toFile()
-        fun start(context: Context, uri: Uri, outputHeight: Int = 720, scopedFont: Boolean = true) =
-            start(context, uri, GameRenderMode.legacy(outputHeight), scopedFont)
+        fun start(context: Context, uri: Uri, outputHeight: Int = 720, scopedFont: Boolean = true, unlockAll: Boolean = true) =
+            start(context, uri, GameRenderMode.legacy(outputHeight), scopedFont, unlockAll)
         fun startAutoPlay(context: Context, uri: Uri, outputHeight: Int = 720, scopedFont: Boolean = true) =
             startAutoPlay(context, uri, GameRenderMode.legacy(outputHeight), scopedFont)
-        fun start(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean = true) =
-            launch(context, uri, mode, scopedFont, EdenGameActivity::class.java)
+        fun start(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean = true, unlockAll: Boolean = true) =
+            launch(context, uri, mode, scopedFont, unlockAll, EdenGameActivity::class.java)
         fun startAutoPlay(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean = true) =
-            launch(context, uri, mode, scopedFont, EdenTestActivity::class.java)
+            launch(context, uri, mode, scopedFont, false, EdenTestActivity::class.java)
         private fun launch(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean,
-                           activity: Class<out EdenGameActivity>) {
+                           unlockAll: Boolean, activity: Class<out EdenGameActivity>) {
             require(uri.scheme == "content")
             context.startActivity(Intent(context, activity).setData(uri)
                 .putExtra(GameRenderMode.KEY, mode.name).putExtra("scoped_font", scopedFont)
+                .putExtra("unlock_all", unlockAll)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguagePreference.wrapContext(newBase))
     }
 
     protected var profileLease: java.io.Closeable? = null
@@ -64,13 +77,16 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val input = EdenPad()
+    private lateinit var frame: FrameLayout
     private lateinit var pad: GuestPadView
     private lateinit var label: TextView
     private lateinit var perfHud: GamePerfHud
     private lateinit var output: SurfaceView
     private lateinit var content: FrameLayout
     private lateinit var uri: Uri
+    private var foldFeature: FoldingFeature? = null
     private var owner = false
     private var fontSession = false
     private var profileRetired = false
@@ -90,6 +106,83 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     private var popup: AlertDialog? = null
     private var keyboard: CompletableFuture<KeyboardData>? = null
 
+    private fun applyFoldableViewportLayout(w: Int, h: Int) {
+        if (w <= 0 || h <= 0 || !::content.isInitialized || !::pad.isInitialized) return
+        val feature = foldFeature
+        val isTabletop = feature != null &&
+            feature.orientation == FoldingFeature.Orientation.HORIZONTAL &&
+            (feature.state == FoldingFeature.State.HALF_OPENED || feature.isSeparating)
+
+        if (isTabletop) {
+            // Tabletop / Flex Mode: 16:9 game viewport above the hinge, virtual controller below the hinge.
+            val hingeTop = feature!!.bounds.top.coerceIn(0, h)
+            val hingeBottom = feature.bounds.bottom.coerceIn(hingeTop, h)
+            val topH = hingeTop.coerceAtLeast(1)
+            val bottomH = (h - hingeBottom).coerceAtLeast(1)
+
+            val targetW = minOf(w, topH * 16 / 9)
+            val targetH = (targetW * 9.0 / 16).roundToInt()
+            val topMargin = ((topH - targetH) / 2).coerceAtLeast(0)
+            val lp = FrameLayout.LayoutParams(targetW, targetH, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                this.topMargin = topMargin
+            }
+            updateLayoutParamsIfChanged(content, lp)
+
+            reparentPad(frame)
+            val padLp = FrameLayout.LayoutParams(w, bottomH, Gravity.TOP or Gravity.START).apply {
+                this.topMargin = hingeBottom
+            }
+            updateLayoutParamsIfChanged(pad, padLp)
+            return
+        }
+
+        val isSquareFoldable = w.toFloat() / h.toFloat() < 1.45f
+        val targetW = minOf(w, h * 16 / 9)
+        val targetH = (targetW * 9.0 / 16).roundToInt()
+
+        if (isSquareFoldable) {
+            // Unfolded large foldable (flat): align 16:9 stage cleanly near top and span controller over full window
+            // so thumb buttons rest ergonomically in the lower area without obstructing rhythm notes.
+            val topMargin = ((h - targetH) / 6).coerceAtLeast(0)
+            val lp = FrameLayout.LayoutParams(targetW, targetH, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                this.topMargin = topMargin
+            }
+            updateLayoutParamsIfChanged(content, lp)
+
+            reparentPad(frame)
+            val padLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            updateLayoutParamsIfChanged(pad, padLp)
+        } else {
+            // Standard wide phone: centered 16:9 stage with virtual controller overlaid inside content.
+            val lp = FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
+            updateLayoutParamsIfChanged(content, lp)
+
+            reparentPad(content)
+            val padLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            updateLayoutParamsIfChanged(pad, padLp)
+        }
+    }
+
+    private fun reparentPad(targetParent: ViewGroup) {
+        if (pad.parent === targetParent) return
+        (pad.parent as? ViewGroup)?.removeView(pad)
+        if (targetParent === frame) {
+            // Keep pad above content but below status label and overlay menu.
+            val contentIndex = frame.indexOfChild(content)
+            frame.addView(pad, if (contentIndex >= 0) contentIndex + 1 else frame.childCount)
+        } else {
+            targetParent.addView(pad)
+        }
+    }
+
+    private fun updateLayoutParamsIfChanged(view: View, next: FrameLayout.LayoutParams) {
+        val cur = view.layoutParams as? FrameLayout.LayoutParams
+        if (cur == null || cur.width != next.width || cur.height != next.height ||
+            cur.gravity != next.gravity || cur.topMargin != next.topMargin || cur.leftMargin != next.leftMargin) {
+            view.layoutParams = next
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val selected = intent.data
@@ -104,18 +197,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        val frame = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        frame = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         content = FrameLayout(this)
         frame.addView(content, FrameLayout.LayoutParams(1, 1, Gravity.CENTER))
-        frame.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
-            val w = r - l; val h = b - t
-            if (w > 0 && h > 0) {
-                val targetW = minOf(w, h * 16 / 9)
-                val targetH = (targetW * 9.0 / 16).roundToInt()
-                if (content.layoutParams.width != targetW || content.layoutParams.height != targetH)
-                    content.layoutParams = FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
-            }
-        }
         output = SurfaceView(this)
         output.holder.setFixedSize(outputHeight * 16 / 9, outputHeight)
         output.holder.addCallback(this)
@@ -123,6 +207,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         input.outputHeight=outputHeight
         pad = GuestPadView(this, input)
         content.addView(pad)
+        frame.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            applyFoldableViewportLayout(r - l, b - t)
+        }
         label = TextView(this).apply {
             setTextColor(Color.WHITE); setBackgroundColor(0xa6222222.toInt())
             setPadding(16, 8, 16, 8); setText(R.string.eden_checking)
@@ -131,6 +218,19 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         perfHud = GamePerfHud(this)
         attachGameOverlayMenu(this, frame, pad, perfHud)
         setContentView(frame)
+
+        // Track foldable hinge state for automatic Tabletop Mode & unfolded layout optimization.
+        uiScope.launch {
+            runCatching {
+                WindowInfoTracker.getOrCreate(this@EdenGameActivity)
+                    .windowLayoutInfo(this@EdenGameActivity)
+                    .collect { info ->
+                        foldFeature = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+                        applyFoldableViewportLayout(frame.width, frame.height)
+                    }
+            }
+        }
+
         Thread({
             try {
                 check(root(this).let { it.isDirectory || it.mkdirs() })
@@ -138,12 +238,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     if (this is EdenTestActivity) throw StartFailure(R.string.eden_test_profile_failed)
                     else throw StartFailure(R.string.eden_profile_busy)
                 }
-                val locale = resources.configuration.locales[0]
-                val gameLanguage = when {
-                    locale.language != "zh" -> "ja"
-                    locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO") -> "zh-Hant"
-                    else -> "zh-Hans"
-                }
+                val appLanguage = AppLanguagePreference.read(filesDir)
+                val gameLanguage = AppLanguagePreference.gameLanguage(appLanguage)
+                val languageIndex = AppLanguagePreference.switchLanguageIndex(gameLanguage)
                 NativeLibrary.bind(this, uri)
                 System.loadLibrary("yuzu-android")
                 if (this is EdenTestActivity && M39AutoPlayLaunch.coreEvidence() != 0)
@@ -159,23 +256,27 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 GameMetadata.resetMetadata()
                 if (GameMetadata.getProgramId(uri.toString()).toLongOrNull() != titleId)
                     throw StartFailure(R.string.eden_wrong_title)
-                if (this is EdenTestActivity) QaSongSeed.install(this, profileRoot, titleId)
+                if (this is EdenTestActivity) {
+                    QaSongSeed.install(this, profileRoot, titleId)
+                } else if (intent.getBooleanExtra("unlock_all", true)) {
+                    M39SaveUnlock.prepareSave(profileRoot, NativeLibrary.getSavePath(titleId.toString()), assets, true)
+                }
                 // A candidate can activate only after the core checks the actual winning game files.
                 EdenEffectiveFonts.configure(profileRoot, gameLanguage,intent.getBooleanExtra("scoped_font",true),assets)
                 fontSession = true
-                val languageIndex = when (gameLanguage) { "zh-Hant" -> 16; "zh-Hans" -> 15; else -> 0 }
                 NativeConfig.setInt("language_index", languageIndex)
-                // Handheld gameplay uses 720p at 1× and 1080p at a 1.5× core render scale.
+                // Native/720p use handheld 1×; 1080p uses native docked 1× to avoid 1.5× D32_FLOAT scaling failures on Adreno.
                 if (!GameDisplayBackend.configure(renderMode.height, renderMode.fps))
                     throw StartFailure(R.string.eden_resolution_failed)
+                val docked = if (outputHeight == 1080) 1 else 0
+                val scale = 3
                 NativeConfig.setInt("backend", 1)
-                NativeConfig.setInt("use_docked_mode", 0)
-                val scale = if (outputHeight == 1080) 5 else 3
+                NativeConfig.setInt("use_docked_mode", docked)
                 NativeConfig.setInt("resolution_setup", scale)
                 NativeConfig.setBoolean("use_speed_limit", true)
                 NativeConfig.setShort("speed_limit", 100)
                 if (NativeConfig.getInt("backend", false) != 1 ||
-                    NativeConfig.getInt("use_docked_mode", false) != 0 ||
+                    NativeConfig.getInt("use_docked_mode", false) != docked ||
                     NativeConfig.getInt("language_index", false) != languageIndex ||
                     NativeConfig.getInt("resolution_setup", false) != scale ||
                     !NativeConfig.getBoolean("use_speed_limit", false) ||
@@ -317,6 +418,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         if (!runningCall) finish()
     }
     override fun onDestroy() {
+        uiScope.cancel()
         stopping=true;closeKeyboard();reconcile()
         if (!runningCall && !preparing) releaseOwner()
         super.onDestroy()

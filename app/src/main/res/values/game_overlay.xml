@@ -3,4 +3,5 @@
     <string name="game_overlay_stats">FPS, CPU and memory</string>
     <string name="game_overlay_controller">Virtual controller</string>
     <string name="game_overlay_controller_connected">Virtual controller (hidden while a controller is connected)</string>
+    <string name="game_overlay_haptics">Virtual controller vibration</string>
 </resources>

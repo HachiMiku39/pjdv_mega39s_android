@@ -4,7 +4,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.hardware.input.InputManager
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -40,9 +44,18 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
     private val stickY = FloatArray(2)
     private val keys=mutableMapOf<Int,Long>()
     private val preference = VirtualPadPreference(context.filesDir)
+    private val hapticsPreference = VirtualPadHapticsPreference(context.filesDir)
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
     private val legacyChoice = context.getSharedPreferences("play_settings", Context.MODE_PRIVATE)
         .getBoolean("virtual_controls_enabled", true)
     var virtualControlsEnabled = preference.read(legacyChoice)
+        private set
+    var virtualHapticsEnabled = hapticsPreference.read(true)
         private set
     var hasPhysicalController = false
         private set
@@ -107,6 +120,7 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
                 virtualControlsEnabled = saved
                 visibilityChanged(wasVisible)
             }
+            virtualHapticsEnabled = hapticsPreference.read(virtualHapticsEnabled)
         }
     }
     private fun reset() {
@@ -124,6 +138,31 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
             Log.w("PJDVControls", "Could not persist the virtual controller setting", failed)
         }
         visibilityChanged(wasVisible)
+    }
+    fun setVirtualHapticsEnabled(enabled: Boolean) {
+        if (enabled == virtualHapticsEnabled) return
+        virtualHapticsEnabled = enabled
+        try {
+            hapticsPreference.save(enabled)
+        } catch (failed: java.io.IOException) {
+            Log.w("PJDVControls", "Could not persist the virtual haptics setting", failed)
+        }
+        if (enabled) pulseHaptic(light = true)
+    }
+    private fun pulseHaptic(light: Boolean = false) {
+        if (!virtualHapticsEnabled) return
+        val v = vibrator
+        if (v != null && v.hasVibrator()) {
+            val effect = if (Build.VERSION.SDK_INT >= 29) {
+                VibrationEffect.createPredefined(if (light) VibrationEffect.EFFECT_TICK else VibrationEffect.EFFECT_CLICK)
+            } else {
+                VibrationEffect.createOneShot(if (light) 8L else 14L, if (light) 96 else 168)
+            }
+            v.vibrate(effect)
+        } else {
+            @Suppress("DEPRECATION")
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
+        }
     }
     private fun visibilityChanged(wasVisible: Boolean) {
         if (wasVisible && !virtualControlsVisible) {
@@ -238,12 +277,14 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
             control.setButtons(virtualSource,0); control.setTouches(intArrayOf()); invalidate()
             return true
         }
+        val prevMask = contacts.buttonMask()
+        var grabbedStick = false
         val i=event.actionIndex
         if (action==MotionEvent.ACTION_DOWN || action==MotionEvent.ACTION_POINTER_DOWN) {
             val x=event.getX(i); val y=event.getY(i); val id=event.getPointerId(i)
             val target = hit(x,y)
             if (target in 0..15) contacts.pressButton(id,target)
-            else if (target>=16) contacts.grabStick(id,target-16)
+            else if (target>=16) { contacts.grabStick(id,target-16); grabbedStick = true }
         }
         val removed=if(action==MotionEvent.ACTION_POINTER_UP || action==MotionEvent.ACTION_UP) i else -1
         if (removed>=0) {
@@ -267,7 +308,10 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
                 coords[n++]=(event.getY(j)*720/height).toInt().coerceIn(0,719)
             }
         }
-        control.setButtons(virtualSource,contacts.buttonMask()); control.setTouches(coords.copyOf(n)); invalidate()
+        val nextMask = contacts.buttonMask()
+        if ((nextMask and prevMask.inv()) != 0L) pulseHaptic(light = false)
+        else if (grabbedStick) pulseHaptic(light = true)
+        control.setButtons(virtualSource,nextMask); control.setTouches(coords.copyOf(n)); invalidate()
         return true
     }
 }

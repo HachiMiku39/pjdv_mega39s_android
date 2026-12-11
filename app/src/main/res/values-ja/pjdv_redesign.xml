@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_subtitle">初音ミク Project DIVA MEGA39’s</string>
+    <string name="home_status_ready">プレイ可能</string>
+    <string name="home_status_setup">初期設定が必要</string>
+    <string name="home_chip_xci_ok">XCI 準備完了</string>
+    <string name="home_chip_xci_missing">XCI 未選択</string>
+    <string name="home_chip_keys_ok">鍵準備完了</string>
+    <string name="home_chip_keys_missing">鍵未読込</string>
+    <string name="home_chip_mods_active">Mod %1$d 件有効</string>
+    <string name="home_chip_unlock_on">全解放</string>
+    <string name="home_section_setup">ゲームファイルと鍵</string>
+    <string name="home_section_display">表示とパフォーマンス</string>
+    <string name="home_section_controls">操作と振動</string>
+    <string name="home_section_gameplay">ゲーム拡張</string>
+    <string name="home_section_language">言語設定</string>
+    <string name="home_section_tools">ライブラリと診断</string>
+    <string name="home_unlock_title">全楽曲難易度・モジュールをデフォルト解放</string>
+    <string name="home_unlock_subtitle">初回チュートリアルをスキップし、全難易度・衣装・アイテムを解放します（既存スコアは保持）。</string>
+    <string name="home_haptics_title">仮想コントローラーの振動</string>
+    <string name="home_haptics_subtitle">画面上のボタンやスティック操作時に触覚フィードバックを返します。</string>
+    <string name="home_font_subtitle">歌詞・曲名・モジュール名を Google Sans で表示します。</string>
+    <string name="home_show_tools">詳細ツールを表示</string>
+    <string name="home_hide_tools">詳細ツールを隠す</string>
+
+    <string name="lang_title">アプリとゲームの言語</string>
+    <string name="lang_subtitle">ゲーム言語はアプリ言語と連動し、非対応の言語は日本語にフォールバックします。</string>
+    <string name="lang_fallback_note">ゲーム内言語：%1$s</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_hans">简体中文</string>
+    <string name="lang_zh_hant">繁體中文</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_game_ja_fallback">日本語（フォールバック）</string>
+
+    <string name="mod_center_title">Mod 管理センター</string>
+    <string name="mod_summary_count">有効 %1$d / 合計 %2$d 件</string>
+    <string name="mod_stock_mode">すべて無効化</string>
+    <string name="mod_disabled_all">%1$d 件の Mod を無効化しました。</string>
+    <string name="mod_verify">整合性チェック</string>
+    <string name="mod_verify_ok">%1$d 件の Mod を確認しました。競合はありません。</string>
+    <string name="mod_verify_issues">%1$d 件の問題：%2$s</string>
+    <string name="mod_browse_gamebanana">GameBanana を開く</string>
+    <string name="mod_section_downloads">ダウンロード</string>
+    <string name="mod_section_active">有効</string>
+    <string name="mod_section_disabled">無効</string>
+    <string name="mod_empty_title">Mod がありません</string>
+    <string name="mod_empty_body">アプリ内ブラウザーで GameBanana から直接ダウンロードするか、romfs/ を含む Switch 用 ZIP / フォルダーを読み込んでください。</string>
+    <string name="mod_meta">%1$d ファイル · %2$s</string>
+    <string name="mod_cat_song">楽曲</string>
+    <string name="mod_cat_module">衣装</string>
+    <string name="mod_cat_font">フォント</string>
+    <string name="mod_cat_ui">UI</string>
+    <string name="mod_cat_pack">パック</string>
+    <string name="mod_delete">削除</string>
+    <string name="mod_delete_title">Mod を削除しますか？</string>
+    <string name="mod_delete_message">「%1$s」を PJDV から削除します。元のファイルは削除されません。</string>
+    <string name="mod_deleted">「%1$s」を削除しました。</string>
+    <string name="cancel">キャンセル</string>
+
+    <string name="mod_dl_downloading">ダウンロード中</string>
+    <string name="mod_dl_installing">展開・インストール中…</string>
+    <string name="mod_dl_completed">インストール済み（有効）</string>
+    <string name="mod_dl_completed_disabled">インストール済み（競合のため無効）</string>
+    <string name="mod_dl_failed">失敗</string>
+    <string name="mod_dl_cancelled">キャンセル済み</string>
+    <string name="mod_dl_clear_finished">完了済みを消去</string>
+    <string name="mod_dl_dismiss">消去</string>
+    <string name="mod_dl_started_banner">ダウンロード開始：%1$s</string>
+    <string name="mod_dl_view_progress">進捗を見る</string>
+    <string name="mod_dl_active_badge">DL中 %1$d</string>
+    <string name="mod_dl_unsupported_archive">直接インストールできるのは ZIP 形式のみです（ファイル：%1$s）。</string>
+    <string name="mod_browser_title">GameBanana · MEGA39’s</string>
+    <string name="mod_browser_close">閉じる</string>
+    <string name="mod_browser_back">戻る</string>
+    <string name="mod_browser_forward">進む</string>
+    <string name="mod_browser_reload">再読み込み</string>
+</resources>

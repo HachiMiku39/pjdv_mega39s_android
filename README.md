@@ -1,8 +1,16 @@
 # PJDV M39 · Android
 
-[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview7) · [Gemini 开发交接](GEMINI_HANDOFF.md)
+[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview8) · [Gemini 开发交接](GEMINI_HANDOFF.md)
 
 PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用。应用将 Eden v0.2.1 的模拟核心、Maxwell 着色器翻译和 Vulkan 渲染器编入 ARM64 APK。PJDV 提供 Android 启动器、Surface、输入和私有数据目录。支持 Android 9（API 28）及以上，界面提供中文、日文和英文。[固定版本的核心源码](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b)
+
+## Android 0.1.0-preview8
+
+- 1080p 档使用主机模式的 1× 渲染配置。720p 和原分辨率继续可选 30 或 60 FPS，1080p／60 作为实验档。
+- 已验证布局的日版 1.0.9 支持初始开放曲目难度、服装和饰品，首次游玩可跳过教程。更新已有进度时会先保存一份 `sys.dat.unlock-backup-v1`，保留成绩。
+- Mod 中心内可浏览 GameBanana、查看下载队列并安装兼容 ZIP，也可启停、校验、删除包或切换纯净模式。[Mega Mix+ 模组目录](https://gamebanana.com/games/16522)
+- 启动页和游戏内「⋯」提供虚拟手柄触觉反馈开关。新版使用 Material 3 布局，支持折叠屏双栏与悬停。
+- 首次启动默认英语，设置可选英语、简体中文、繁体中文或日语。游戏跟随受支持的语言，日版游戏在英语设置下使用日语。
 
 ## 如何测试
 
@@ -17,10 +25,10 @@ PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用�
 
 ## 安装
 
-下载或复制 `PJDV-M39-Android-0.1.0-preview7-arm64-debug.apk` 到设备后打开安装。使用 ADB 时，解锁手机、开启 USB 调试并允许这台电脑，然后执行以下命令。安装包采用开发测试签名。
+下载或复制 `PJDV-M39-Android-0.1.0-preview8-arm64-debug.apk` 到设备后打开安装。使用 ADB 时，解锁手机、开启 USB 调试并允许这台电脑，然后执行以下命令。安装包采用开发测试签名。
 
 ```sh
-adb -d install -r PJDV-M39-Android-0.1.0-preview7-arm64-debug.apk
+adb -d install -r PJDV-M39-Android-0.1.0-preview8-arm64-debug.apk
 adb -d shell am start -n org.pjdv.android/.MainActivity
 ```
 

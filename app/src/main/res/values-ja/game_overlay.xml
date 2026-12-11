@@ -3,4 +3,5 @@
     <string name="game_overlay_stats">FPS・CPU・メモリ</string>
     <string name="game_overlay_controller">仮想コントローラー</string>
     <string name="game_overlay_controller_connected">仮想コントローラー（外部コントローラー接続中は非表示）</string>
+    <string name="game_overlay_haptics">仮想コントローラーの振動</string>
 </resources>

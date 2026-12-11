@@ -29,19 +29,22 @@ class VirtualPadEditorActivity : ComponentActivity() {
     companion object {
         fun open(context: Context) = context.startActivity(Intent(context, VirtualPadEditorActivity::class.java))
     }
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguagePreference.wrapContext(newBase))
+    }
     private lateinit var profile: VirtualPadProfile
     private val layout = VirtualPadLayout()
     private var selected by mutableIntStateOf(0)
     private var revision by mutableIntStateOf(0)
 
     @Suppress("DEPRECATION")
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        profile = state?.getByteArray("layout")?.let { runCatching { VirtualPadProfile.decode(it) }.getOrNull() }
+        profile = savedInstanceState?.getByteArray("layout")?.let { runCatching { VirtualPadProfile.decode(it) }.getOrNull() }
             ?: VirtualPadProfile.load(filesDir)
-        selected = state?.getInt("selected")?.coerceIn(0,17) ?: 0
+        selected = savedInstanceState?.getInt("selected")?.coerceIn(0,17) ?: 0
         layout.bind(profile)
         setContent {
             MaterialTheme {
