@@ -36,6 +36,9 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
         const val gameTag="pjdv_guest_input"
         private const val virtualSource = -1L
     }
+    var gameViewport: View? = null
+    private val padOrigin = IntArray(2)
+    private val viewportOrigin = IntArray(2)
     private val layout = VirtualPadLayout().apply { bind(VirtualPadProfile.load(context.filesDir)) }
     private val drawing = VirtualPadDrawing()
     private val manager=context.getSystemService(InputManager::class.java)
@@ -293,6 +296,9 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
             if (stick>=0) releaseStick(stick)
         }
         val coords=IntArray(min(16,event.pointerCount)*3)
+        val viewport = gameViewport ?: this
+        getLocationInWindow(padOrigin)
+        viewport.getLocationInWindow(viewportOrigin)
         var n=0
         for (j in 0 until event.pointerCount) {
             val id=event.getPointerId(j)
@@ -303,9 +309,12 @@ internal class GuestPadView(context: Context, private val control: GamePadSink) 
                 val next = hit(event.getX(j),event.getY(j))
                 contacts.pressButton(id,if (next in 0..15) next else -1)
             } else if(n+3<=coords.size) {
+                val x = event.getX(j) + padOrigin[0] - viewportOrigin[0]
+                val y = event.getY(j) + padOrigin[1] - viewportOrigin[1]
+                if (x < 0 || y < 0 || x >= viewport.width || y >= viewport.height) continue
                 coords[n++]=id
-                coords[n++]=(event.getX(j)*1280/width).toInt().coerceIn(0,1279)
-                coords[n++]=(event.getY(j)*720/height).toInt().coerceIn(0,719)
+                coords[n++]=(x * 1280 / viewport.width).toInt().coerceAtMost(1279)
+                coords[n++]=(y * 720 / viewport.height).toInt().coerceAtMost(719)
             }
         }
         val nextMask = contacts.buttonMask()

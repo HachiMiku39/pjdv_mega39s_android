@@ -35,6 +35,16 @@ public final class RenderModeCheck {
             assert combinations.add(mode.getHeight() + "/" + mode.getFps());
         }
         assert combinations.size() == 6;
+        for (var mode : new GameRenderMode[]{GameRenderMode.P720_30, GameRenderMode.P720_60}) {
+            assert mode.presentationHeight(1920, 1080) == 1080;
+            assert mode.presentationHeight(2184, 1229) == 1080;
+            assert mode.presentationHeight(1600, 900) == 900;
+            assert mode.presentationHeight(1280, 720) == 720;
+            assert mode.presentationHeight(960, 540) == 720;
+            assert mode.presentationHeight(1920, 845) == 837;
+        }
+        assert GameRenderMode.NATIVE_60.presentationHeight(1920, 1080) == 720;
+        assert GameRenderMode.P1080_60.presentationHeight(1280, 720) == 1080;
         store.put("render_mode", "UNKNOWN");
         store.put("output_height", 720);
         assert GameRenderMode.Companion.read(settings) == GameRenderMode.P720_60;

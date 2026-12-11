@@ -9,6 +9,13 @@ enum class GameRenderMode(val height: Int, val fps: Int, val experimental: Boole
 
     val outputHeight: Int get() = if (height == 0) 720 else height
 
+    // A 720p scene can be reconstructed into the presentation surface by Vulkan.
+    fun presentationHeight(width: Int, heightPx: Int): Int {
+        if (height != 720) return outputHeight
+        val units = minOf(width / 16, heightPx / 9).coerceIn(80, 120)
+        return units * 9
+    }
+
     fun save(settings: SharedPreferences) {
         settings.edit().putString(KEY, name).apply()
     }
@@ -25,5 +32,6 @@ enum class GameRenderMode(val height: Int, val fps: Int, val experimental: Boole
 
 internal object GameDisplayBackend {
     @JvmStatic external fun configure(height: Int, fps: Int): Boolean
+    @JvmStatic external fun refreshWindowSize()
     @JvmStatic external fun presentCount(): Long
 }

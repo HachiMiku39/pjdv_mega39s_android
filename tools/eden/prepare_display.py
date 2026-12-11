@@ -65,6 +65,12 @@ JNIEXPORT jlong JNICALL Java_org_pjdv_android_GameDisplayBackend_presentCount(JN
 
 } // extern "C"''')
 
+# Resize an already bound Java Surface without acquiring another ANativeWindow reference.
+patch(native, 'void Java_org_yuzu_yuzu_1emu_NativeLibrary_surfaceChanged',
+      'JNIEXPORT void JNICALL Java_org_pjdv_android_GameDisplayBackend_refreshWindowSize(JNIEnv*, jclass) {\n'
+      '    EmulationSession::GetInstance().SurfaceChanged();\n}\n'
+      'void Java_org_yuzu_yuzu_1emu_NativeLibrary_surfaceChanged')
+
 copy("pjdv_scene_profile.inc", "core/file_sys")
 copy("pjdv_stock_adp.inc", "core/file_sys")
 layer = "core/file_sys/patch_manager.cpp"

@@ -1,8 +1,16 @@
 # PJDV M39 for Android
 
-[中文](README.md) · [Download preview8](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview8) · [Developer handoff](GEMINI_HANDOFF.md)
+[中文](README.md) · [Download preview9](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview9) · [Developer handoff](GEMINI_HANDOFF.md)
 
 PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39’s on ARM64 Android devices with Vulkan. The APK includes a pinned Eden core with PJDV’s launcher, input handling and game-specific settings. The minimum Android version is 9 (API 28).
+
+## Android 0.1.0-preview9
+
+The 720p setting keeps the handheld scene profile. On viewports larger than 1280×720, Vulkan uses bicubic filtering to scale the final game frame to the visible 16:9 area, up to 1920×1080. The Fold7 cover screen can display this at 1920×1080 in landscape. Select the 1080p docked 1× profile to compare character and stage detail.
+
+Presentation size adapts to folding and window resizing. Touch Play coordinates follow the game viewport, while virtual buttons use their own layout.
+
+See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for results on the Galaxy Z Fold7.
 
 ## Android 0.1.0-preview8
 
@@ -21,6 +29,6 @@ PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39�
 
 ## Validation and development
 
-On a Xiaomi 15 Ultra, preview6 completed Ghost Rule EXTREME with 715 COOLs and a PERFECT result. Screen presentation averaged 59.87 FPS across roughly 210 seconds at handheld 1× with 720p output. Preview7 passed six-mode settings and persistence checks on the foldable emulator and the native configuration checks on the Xiaomi. Full-song performance by mode remains to be measured. [Validation and build handoff](GEMINI_HANDOFF.md)
+On a Xiaomi 15 Ultra, preview6 completed Ghost Rule EXTREME with 715 COOLs and a PERFECT result. Screen presentation averaged 59.87 FPS across roughly 210 seconds at handheld 1× with 720p output. Preview7 passed six-mode settings and persistence checks on the foldable emulator and the native configuration checks on the Xiaomi. [Validation and build handoff](GEMINI_HANDOFF.md)
 
 Use JDK 17 or 21, SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 and CMake 3.22.1. Set `ANDROID_HOME` and point `PJDV_DEP_WORK` at a dedicated path without spaces. Follow the commands in the [source build section](README.md#从源码构建). The native build checks the Eden revision and stages the ARM64 library before Gradle assembles the APK. The Eden, Unicorn, LZ4 and font notices are available in the [source tree](app/src/main/assets/licenses).

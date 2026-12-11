@@ -101,6 +101,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     private val outputHeight: Int get() = renderMode.outputHeight
     private var surface: Surface? = null
     private var boundSurface: Surface? = null
+    private var requestedBufferHeight = 0
+    private var surfaceHeight = 0
+    private var boundHeight = 0
     private var coreError = 0
     private var diagnosticRejected = false
     private var popup: AlertDialog? = null
@@ -201,11 +204,23 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         content = FrameLayout(this)
         frame.addView(content, FrameLayout.LayoutParams(1, 1, Gravity.CENTER))
         output = SurfaceView(this)
-        output.holder.setFixedSize(outputHeight * 16 / 9, outputHeight)
+        requestedBufferHeight = outputHeight
+        output.holder.setFixedSize(outputHeight / 9 * 16, outputHeight)
+        content.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            val w = right - left
+            val h = bottom - top
+            if (w > 1 && h > 1) {
+                val next = renderMode.presentationHeight(w, h)
+                if (next != requestedBufferHeight) {
+                    requestedBufferHeight = next
+                    output.holder.setFixedSize(next / 9 * 16, next)
+                }
+            }
+        }
         output.holder.addCallback(this)
         content.addView(output)
         input.outputHeight=outputHeight
-        pad = GuestPadView(this, input)
+        pad = GuestPadView(this, input).also { it.gameViewport = output }
         content.addView(pad)
         frame.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
             applyFoldableViewportLayout(r - l, b - t)
@@ -273,6 +288,8 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 NativeConfig.setInt("backend", 1)
                 NativeConfig.setInt("use_docked_mode", docked)
                 NativeConfig.setInt("resolution_setup", scale)
+                // Eden ScalingFilter: Bilinear = 1, Catmull-Rom bicubic = 2.
+                NativeConfig.setInt("scaling_filter", if (renderMode.height == 720) 2 else 1)
                 NativeConfig.setBoolean("use_speed_limit", true)
                 NativeConfig.setShort("speed_limit", 100)
                 if (NativeConfig.getInt("backend", false) != 1 ||
@@ -365,6 +382,10 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             if (boundSurface != null) NativeLibrary.surfaceDestroyed()
             NativeLibrary.surfaceChanged(valid)
             boundSurface=valid
+            boundHeight=surfaceHeight
+        } else if (boundHeight != surfaceHeight) {
+            GameDisplayBackend.refreshWindowSize()
+            boundHeight=surfaceHeight
         }
         if (!runningCall) {
             runningCall=true
@@ -396,6 +417,8 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     override fun surfaceCreated(holder: SurfaceHolder) = Unit
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
+        surfaceHeight=height
+        input.outputHeight=height
         surface=holder.surface
         reconcile()
     }

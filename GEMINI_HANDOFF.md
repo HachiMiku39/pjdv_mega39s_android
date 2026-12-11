@@ -1,6 +1,8 @@
 # PJDV M39 Android 开发交接
 
-**交接基线为 `v0.1.0-preview7`，包名 `org.pjdv.android`，versionCode 7。** Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview7) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
+**当前发布基线为 `v0.1.0-preview9`，包名 `org.pjdv.android`，versionCode 9。** Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview9) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
+
+preview9 的 720p 按游戏视口选取呈现缓冲区。保留场景档位、Vulkan 输出尺寸、屏幕呈现帧率三个独立指标。[Fold7 外屏实测](docs/FOLD7-PREVIEW9.md)
 
 ## 从源码接手
 

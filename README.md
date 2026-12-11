@@ -1,8 +1,16 @@
 # PJDV M39 · Android
 
-[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview8) · [Gemini 开发交接](GEMINI_HANDOFF.md)
+[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview9) · [Gemini 开发交接](GEMINI_HANDOFF.md)
 
 PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用。应用将 Eden v0.2.1 的模拟核心、Maxwell 着色器翻译和 Vulkan 渲染器编入 ARM64 APK。PJDV 提供 Android 启动器、Surface、输入和私有数据目录。支持 Android 9（API 28）及以上，界面提供中文、日文和英文。[固定版本的核心源码](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b)
+
+## Android 0.1.0-preview9
+
+720p 档保留手持模式的场景渲染。显示区域大于 1280×720 时，Vulkan 用双三次插值将最终游戏帧放大到适合显示区域的 16:9 尺寸，上限为 1920×1080。Fold7 外屏横屏可按 1920×1080 显示游戏。1080p 档继续使用主机模式 1×，可用于比较人物和舞台的细节。
+
+展开、折叠或调整窗口时，游戏会根据显示区域更新输出尺寸。游戏触点按实际画面位置换算，虚拟按键继续按自己的布局响应。
+
+Fold7 外屏实测与采样方法见[《ゴーストルール》测试记录](docs/FOLD7-PREVIEW9.md)。
 
 ## Android 0.1.0-preview8
 
@@ -25,10 +33,10 @@ PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用�
 
 ## 安装
 
-下载或复制 `PJDV-M39-Android-0.1.0-preview8-arm64-debug.apk` 到设备后打开安装。使用 ADB 时，解锁手机、开启 USB 调试并允许这台电脑，然后执行以下命令。安装包采用开发测试签名。
+下载或复制 `PJDV-M39-Android-0.1.0-preview9-arm64-debug.apk` 到设备后打开安装。使用 ADB 时，解锁手机、开启 USB 调试并允许这台电脑，然后执行以下命令。安装包采用开发测试签名。
 
 ```sh
-adb -d install -r PJDV-M39-Android-0.1.0-preview8-arm64-debug.apk
+adb -d install -r PJDV-M39-Android-0.1.0-preview9-arm64-debug.apk
 adb -d shell am start -n org.pjdv.android/.MainActivity
 ```
 
