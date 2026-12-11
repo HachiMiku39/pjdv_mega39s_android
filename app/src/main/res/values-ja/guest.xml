@@ -1,0 +1,18 @@
+<resources>
+    <string name="guest_section">ゲームランタイム</string>
+    <string name="guest_choose_hint">main.npdm、main、rtld がある展開済み ExeFS フォルダを選択します。</string>
+    <string name="guest_choose">ExeFS を選択</string>
+    <string name="guest_start">ゲームランタイムを起動（実験）</string>
+    <string name="guest_selected">ゲームプログラムを確認しました。</string>
+    <string name="guest_temporary">プログラムを確認しました。再起動後にフォルダを選び直してください。</string>
+    <string name="guest_gpu_unavailable">Vulkan パイプラインを準備できませんでした。端末情報を確認してください。</string>
+    <string name="guest_input_error">このフォルダから対応する MEGA39’s のプログラムを読み込めません。</string>
+    <string name="guest_engine_error">ARM64 ランタイムを読み込めませんでした。</string>
+    <string name="guest_missing_service">システムコール 0x%1$02X は未実装です</string>
+    <string name="guest_service_name">システムサービス「%1$s」は未実装です</string>
+    <string name="guest_boot_limit">起動テストの上限に達しました</string>
+    <string name="guest_link_error">ゲームローダーがシンボルを解決できませんでした</string>
+    <string name="guest_result">起動停止 · ゲスト命令 %1$d 件 · %2$s · PC 0x%3$s · 処理したシステム呼び出し %4$d 件</string>
+    <string name="guest_screen">ゲーム画面</string>
+    <string name="guest_back">起動画面に戻る</string>
+</resources>

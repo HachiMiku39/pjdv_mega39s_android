@@ -1,0 +1,388 @@
+package org.pjdv.android
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputFilter
+import android.util.Log
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
+import org.yuzu.yuzu_emu.NativeLibrary
+import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard.KeyboardConfig
+import org.yuzu.yuzu_emu.applets.keyboard.SoftwareKeyboard.KeyboardData
+import org.yuzu.yuzu_emu.utils.GameMetadata
+import org.yuzu.yuzu_emu.utils.NativeConfig
+import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
+
+/** Single-title frontend. The core and the Vulkan Surface run inside PJDV's own process. */
+open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
+    companion object {
+        private const val titleId = 0x0100F3100DA46000L
+        private val sessionActive = AtomicBoolean()
+        @Volatile private var nativeInitialized = false
+        fun root(context: Context): File = context.filesDir.toPath().toRealPath().resolve("eden").toFile()
+        fun start(context: Context, uri: Uri, outputHeight: Int = 720, scopedFont: Boolean = true) =
+            start(context, uri, GameRenderMode.legacy(outputHeight), scopedFont)
+        fun startAutoPlay(context: Context, uri: Uri, outputHeight: Int = 720, scopedFont: Boolean = true) =
+            startAutoPlay(context, uri, GameRenderMode.legacy(outputHeight), scopedFont)
+        fun start(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean = true) =
+            launch(context, uri, mode, scopedFont, EdenGameActivity::class.java)
+        fun startAutoPlay(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean = true) =
+            launch(context, uri, mode, scopedFont, EdenTestActivity::class.java)
+        private fun launch(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean,
+                           activity: Class<out EdenGameActivity>) {
+            require(uri.scheme == "content")
+            context.startActivity(Intent(context, activity).setData(uri)
+                .putExtra(GameRenderMode.KEY, mode.name).putExtra("scoped_font", scopedFont)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+    }
+
+    protected var profileLease: java.io.Closeable? = null
+    internal open fun prepareRoot(uri: Uri): File {
+        val profile = root(this)
+        profileLease = EdenDiagnosticRun.acquireOrdinary(profile)
+        return profile
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val input = EdenPad()
+    private lateinit var pad: GuestPadView
+    private lateinit var label: TextView
+    private lateinit var perfHud: GamePerfHud
+    private lateinit var output: SurfaceView
+    private lateinit var content: FrameLayout
+    private lateinit var uri: Uri
+    private var owner = false
+    private var fontSession = false
+    private var profileRetired = false
+    private var preparing = true
+    private var prepared = false
+    private var runningCall = false
+    private var foreground = false
+    private var stopping = false
+    private var coreStarted = false
+    private val frameQa by lazy { java.io.File(filesDir,"qa-game-fps.enable").isFile }
+    private var renderMode = GameRenderMode.P720_60
+    private val outputHeight: Int get() = renderMode.outputHeight
+    private var surface: Surface? = null
+    private var boundSurface: Surface? = null
+    private var coreError = 0
+    private var diagnosticRejected = false
+    private var popup: AlertDialog? = null
+    private var keyboard: CompletableFuture<KeyboardData>? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val selected = intent.data
+        if (selected?.scheme != "content" || !sessionActive.compareAndSet(false, true)) {
+            finish(); return
+        }
+        owner = true
+        uri = selected
+        renderMode = GameRenderMode.entries.firstOrNull { it.name == intent.getStringExtra(GameRenderMode.KEY) }
+            ?: GameRenderMode.legacy(intent.getIntExtra("output_height", 720))
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        val frame = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        content = FrameLayout(this)
+        frame.addView(content, FrameLayout.LayoutParams(1, 1, Gravity.CENTER))
+        frame.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            val w = r - l; val h = b - t
+            if (w > 0 && h > 0) {
+                val targetW = minOf(w, h * 16 / 9)
+                val targetH = (targetW * 9.0 / 16).roundToInt()
+                if (content.layoutParams.width != targetW || content.layoutParams.height != targetH)
+                    content.layoutParams = FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
+            }
+        }
+        output = SurfaceView(this)
+        output.holder.setFixedSize(outputHeight * 16 / 9, outputHeight)
+        output.holder.addCallback(this)
+        content.addView(output)
+        input.outputHeight=outputHeight
+        pad = GuestPadView(this, input)
+        content.addView(pad)
+        label = TextView(this).apply {
+            setTextColor(Color.WHITE); setBackgroundColor(0xa6222222.toInt())
+            setPadding(16, 8, 16, 8); setText(R.string.eden_checking)
+        }
+        frame.addView(label, FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        perfHud = GamePerfHud(this)
+        attachGameOverlayMenu(this, frame, pad, perfHud)
+        setContentView(frame)
+        Thread({
+            try {
+                check(root(this).let { it.isDirectory || it.mkdirs() })
+                val profileRoot = try { prepareRoot(uri) } catch (e: java.io.IOException) {
+                    if (this is EdenTestActivity) throw StartFailure(R.string.eden_test_profile_failed)
+                    else throw StartFailure(R.string.eden_profile_busy)
+                }
+                val locale = resources.configuration.locales[0]
+                val gameLanguage = when {
+                    locale.language != "zh" -> "ja"
+                    locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO") -> "zh-Hant"
+                    else -> "zh-Hans"
+                }
+                NativeLibrary.bind(this, uri)
+                System.loadLibrary("yuzu-android")
+                if (this is EdenTestActivity && M39AutoPlayLaunch.coreEvidence() != 0)
+                    throw StartFailure(R.string.eden_test_profile_failed)
+                if (!nativeInitialized) {
+                    NativeLibrary.setAppDirectory(profileRoot.canonicalPath)
+                    NativeConfig.initializeGlobalConfig()
+                    NativeLibrary.initializeSystem(false)
+                    NativeLibrary.initializeGpuDriver(applicationInfo.nativeLibraryDir + "/", "", "", "")
+                    nativeInitialized = true
+                }
+                if (!NativeLibrary.reloadKeys()) throw StartFailure(R.string.eden_no_keys)
+                GameMetadata.resetMetadata()
+                if (GameMetadata.getProgramId(uri.toString()).toLongOrNull() != titleId)
+                    throw StartFailure(R.string.eden_wrong_title)
+                if (this is EdenTestActivity) QaSongSeed.install(this, profileRoot, titleId)
+                // A candidate can activate only after the core checks the actual winning game files.
+                EdenEffectiveFonts.configure(profileRoot, gameLanguage,intent.getBooleanExtra("scoped_font",true),assets)
+                fontSession = true
+                val languageIndex = when (gameLanguage) { "zh-Hant" -> 16; "zh-Hans" -> 15; else -> 0 }
+                NativeConfig.setInt("language_index", languageIndex)
+                // Handheld gameplay uses 720p at 1× and 1080p at a 1.5× core render scale.
+                if (!GameDisplayBackend.configure(renderMode.height, renderMode.fps))
+                    throw StartFailure(R.string.eden_resolution_failed)
+                NativeConfig.setInt("backend", 1)
+                NativeConfig.setInt("use_docked_mode", 0)
+                val scale = if (outputHeight == 1080) 5 else 3
+                NativeConfig.setInt("resolution_setup", scale)
+                NativeConfig.setBoolean("use_speed_limit", true)
+                NativeConfig.setShort("speed_limit", 100)
+                if (NativeConfig.getInt("backend", false) != 1 ||
+                    NativeConfig.getInt("use_docked_mode", false) != 0 ||
+                    NativeConfig.getInt("language_index", false) != languageIndex ||
+                    NativeConfig.getInt("resolution_setup", false) != scale ||
+                    !NativeConfig.getBoolean("use_speed_limit", false) ||
+                    NativeConfig.getShort("speed_limit", false).toInt() != 100)
+                    throw StartFailure(R.string.eden_resolution_failed)
+                runOnUiThread {
+                    preparing = false
+                    prepared = true
+                    if (stopping || isDestroyed) releaseOwner() else reconcile()
+                }
+            } catch (e: Throwable) {
+                if (e is VirtualMachineError || e is ThreadDeath) throw e
+                Log.w("PJDVEden","prepare failed: " + e.javaClass.simpleName)
+                val reason = when (e) {
+                    is LinkageError -> R.string.eden_core_missing
+                    is StartFailure -> e.messageId
+                    else -> R.string.eden_document_failed
+                }
+                runOnUiThread {
+                    preparing=false
+                    if (!isDestroyed && !stopping) showFailure(getString(reason)) else releaseOwner()
+                }
+            }
+        }, "PJDV-Eden-prepare").start()
+    }
+
+    private class StartFailure(val messageId: Int) : Exception()
+    private fun releaseOwner() {
+        if (!owner) return
+        owner=false
+        if (::perfHud.isInitialized) perfHud.resetSample()
+        NativeLibrary.release(this)
+        handler.removeCallbacks(poll)
+        val lease=profileLease
+        profileLease=null
+        Thread({
+            try {
+                if (fontSession) EdenEffectiveFonts.clear()
+            } finally {
+                try { lease?.close() } catch (_: java.io.IOException) {
+                    Log.w("PJDVEden","Unable to retire the isolated session completely")
+                }
+            }
+            runOnUiThread {
+                profileRetired=true
+                // This process contains one diagnostic session, so Eden singletons/caches
+                // never persist into a later benchmark with a newly created private root.
+                if (this !is EdenTestActivity) sessionActive.set(false)
+                retireTestProcessIfFinished()
+            }
+        }, "PJDV-Eden-release").start()
+    }
+    private fun retireTestProcessIfFinished() {
+        if (this is EdenTestActivity && profileRetired && isDestroyed &&
+            android.app.Application.getProcessName()==packageName + ":eden_test")
+            android.os.Process.killProcess(android.os.Process.myPid())
+    }
+    private fun showFailure(reason: String) {
+        label.text = reason
+        label.visibility = View.VISIBLE
+        AlertDialog.Builder(this).setMessage(reason).setPositiveButton(android.R.string.ok) { _,_ -> leave() }
+            .setOnCancelListener { leave() }.show()
+    }
+    private val poll = object : Runnable {
+        override fun run() {
+            if (!runningCall) return
+            reconcile()
+            val active = (frameQa || perfHud.enabledForPlayer) && coreStarted && foreground &&
+                    !stopping && NativeLibrary.isRunning() && !NativeLibrary.isPaused()
+            perfHud.sampleIfDue(active, frameQa)
+            if (runningCall) handler.postDelayed(this, 150)
+        }
+    }
+    private fun reconcile() {
+        if (!owner || !prepared) return
+        val valid = surface?.takeIf { it.isValid }
+        if (stopping || !foreground || valid == null) {
+            input.enabled = false
+            if (runningCall && NativeLibrary.isRunning()) {
+                if (stopping) NativeLibrary.stopEmulation()
+                else if (!NativeLibrary.isPaused()) NativeLibrary.pauseEmulation()
+            }
+            return
+        }
+        if (boundSurface !== valid) {
+            if (boundSurface != null) NativeLibrary.surfaceDestroyed()
+            NativeLibrary.surfaceChanged(valid)
+            boundSurface=valid
+        }
+        if (!runningCall) {
+            runningCall=true
+            label.setText(R.string.eden_loading)
+            Thread({
+                try { NativeLibrary.run(uri.toString(),0,true) }
+                finally {
+                    runOnUiThread {
+                        runningCall=false
+                        input.enabled=false
+                        if (boundSurface != null) { NativeLibrary.surfaceDestroyed(); boundSurface=null }
+                        releaseOwner()
+                        if (!isDestroyed && !isFinishing) {
+                            if (diagnosticRejected || (this is EdenTestActivity && M39AutoPlayLaunch.coreEvidence()<0))
+                                showFailure(getString(R.string.eden_autoplay_rejected))
+                            else if (coreError != 0) showFailure(getString(R.string.eden_core_error,coreError))
+                            else finish()
+                        }
+                    }
+                }
+            }, "PJDV-Eden-game").start()
+            handler.post(poll)
+        } else if (NativeLibrary.isRunning()) {
+            if (NativeLibrary.isPaused()) NativeLibrary.unpauseEmulation()
+            input.enabled=coreStarted
+        }
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) = Unit
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        surface=holder.surface
+        reconcile()
+    }
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        surface=null
+        reconcile()
+        if (boundSurface != null) { NativeLibrary.surfaceDestroyed();boundSurface=null }
+    }
+    override fun onResume() { super.onResume();foreground=true;reconcile() }
+    override fun onPause() {
+        foreground=false
+        if (::perfHud.isInitialized) perfHud.resetSample()
+        reconcile()
+        super.onPause()
+    }
+    @Deprecated("Also dispatched through legacy back on Android 13+ via manifest")
+    override fun onBackPressed() { leave() }
+    private fun leave() {
+        stopping=true; closeKeyboard(); reconcile()
+        if (!runningCall) finish()
+    }
+    override fun onDestroy() {
+        stopping=true;closeKeyboard();reconcile()
+        if (!runningCall && !preparing) releaseOwner()
+        super.onDestroy()
+        handler.post { retireTestProcessIfFinished() }
+    }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (::pad.isInitialized && input.enabled && pad.forwardKey(event)) true else super.dispatchKeyEvent(event)
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        if (::pad.isInitialized && input.enabled && pad.forwardMotion(event)) true else super.dispatchGenericMotionEvent(event)
+
+    fun onCoreStarted() = runOnUiThread {
+        if (!owner || stopping) return@runOnUiThread
+        if (coreStarted) return@runOnUiThread
+        if (this is EdenTestActivity && M39AutoPlayLaunch.coreEvidence() != 1) {
+            diagnosticRejected = true
+            leave()
+            return@runOnUiThread
+        }
+        coreStarted=true;label.visibility=View.GONE
+        Log.i("PJDVEden","event=core_started title=0100F3100DA46000")
+        reconcile()
+    }
+    fun onCoreExit(code: Int) { if (code != 0) runOnUiThread { coreError=code } }
+    fun onProgramChange(index: Int) { if (index != 0) runOnUiThread { coreError=-1;leave() } }
+    fun onShaderProgress(stage: Int, done: Int, total: Int) = runOnUiThread {
+        if (owner && !coreStarted && stage == 1 && total>0)
+            label.text=getString(R.string.eden_shader_progress,done,total)
+    }
+    private fun closeKeyboard() {
+        keyboard?.complete(KeyboardData(1,""));keyboard=null
+        popup?.dismiss();popup=null
+    }
+    fun requestText(config: KeyboardConfig): KeyboardData {
+        if (Looper.myLooper() == Looper.getMainLooper()) return KeyboardData(1,"")
+        val result = CompletableFuture<KeyboardData>()
+        runOnUiThread {
+            if (stopping || isDestroyed || isFinishing) { result.complete(KeyboardData(1,""));return@runOnUiThread }
+            closeKeyboard();keyboard=result
+            val entry=EditText(this).apply {
+                setSingleLine(!config.enable_return_button);hint=config.guide_text;setText(config.initial_text)
+                if (config.max_text_length>0) filters=arrayOf(InputFilter.LengthFilter(config.max_text_length))
+                if (config.password_mode!=0) transformationMethod=android.text.method.PasswordTransformationMethod.getInstance()
+            }
+            val builder=AlertDialog.Builder(this).setTitle(config.header_text).setMessage(config.sub_text).setView(entry)
+                .setCancelable(!config.disable_cancel_button).setPositiveButton(config.ok_text?.takeIf { it.isNotBlank() } ?: getString(android.R.string.ok),null)
+            if (!config.disable_cancel_button) builder.setNegativeButton(android.R.string.cancel) { _,_ -> result.complete(KeyboardData(1,"")) }
+            val dialog=builder.create(); popup=dialog
+            dialog.setOnDismissListener { result.complete(KeyboardData(1,""));if (popup===dialog) {popup=null;keyboard=null} }
+            dialog.show()
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (entry.length() >= config.min_text_length) {
+                    result.complete(KeyboardData(0,entry.text.toString()));dialog.dismiss()
+                }
+            }
+        }
+        return try { result.get() } catch (_: InterruptedException) {Thread.currentThread().interrupt();KeyboardData(1,"")}
+    }
+}
+
+
+/** Separate app-private process. It can only run after a verified temporary profile is prepared. */
+class EdenTestActivity : EdenGameActivity() {
+    override fun prepareRoot(uri: Uri): File {
+        check(android.app.Application.getProcessName()==packageName + ":eden_test")
+        val run = M39AutoPlayLaunch.prepareForActivity(this,root(this),uri)
+        profileLease=run
+        return run.root
+    }
+}

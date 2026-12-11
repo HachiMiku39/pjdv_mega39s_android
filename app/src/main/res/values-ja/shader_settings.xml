@@ -1,0 +1,26 @@
+<resources>
+    <string name="shader_title">シェーダーキャッシュ</string>
+    <string name="shader_scope">プレビューで使用する Vulkan パイプラインを集計します。</string>
+    <string name="shader_progress">パイプライン準備中 · %1$d/%2$d</string>
+    <string name="shader_count">準備済み %1$d/%2$d · キャッシュ %3$d バイト</string>
+    <string name="shader_waiting">Vulkan プレビューを開くと初期化します。</string>
+    <string name="shader_cold">キャッシュを新規作成</string>
+    <string name="shader_restored">互換キャッシュを復元済み</string>
+    <string name="shader_corrupt">破損したキャッシュを検出</string>
+    <string name="shader_mismatch">キャッシュの対象構成が変更されました</string>
+    <string name="shader_rebuilt">キャッシュを再構築済み</string>
+    <string name="shader_cleared">ディスクキャッシュ消去済み</string>
+    <string name="shader_unavailable">キャッシュを利用できません</string>
+    <string name="shader_auto">ディスクキャッシュを自動管理</string>
+    <string name="shader_update">アプリ更新後に事前コンパイル</string>
+    <string name="shader_song">楽曲の開始前に準備</string>
+    <string name="shader_song_scope">楽曲の事前準備設定は、今後のゲーム描画で使用します。動画は Android のメディアデコーダーで再生します。</string>
+    <string name="shader_rebuild">Vulkan プレビューで再構築</string>
+    <string name="shader_clear">ディスクキャッシュを消去</string>
+    <string name="shader_export">診断ログを書き出す</string>
+    <string name="shader_exported">診断ログを保存しました</string>
+    <string name="shader_export_error">診断ログを書き込めません</string>
+    <string name="shader_translations">ローカルのシェーダー変換 · %1$d 件、%2$d バイト</string>
+    <string name="shader_percent">%1$d%%</string>
+    <string name="shader_prepare_reason">初回起動時や更新後は、この GPU 用のパイプラインを事前に準備し、最初のフレームを描画する際の待ち時間を減らします。</string>
+</resources>

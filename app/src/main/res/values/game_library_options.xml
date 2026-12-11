@@ -1,0 +1,16 @@
+<resources>
+    <string name="mod_library">Mods</string>
+    <string name="mod_import_hint">Choose a ZIP or an extracted folder. Compatible Switch resource packs are enabled for the next game session.</string>
+    <string name="mod_choose_zip">Choose ZIP</string>
+    <string name="mod_choose_folder">Choose folder</string>
+    <string name="mod_installed">Installed</string>
+    <string name="mod_enabled_next">%1$s is enabled for the next launch.</string>
+    <string name="mod_needs_conversion">This PC resource pack needs conversion to Switch format.</string>
+    <string name="mod_windows_only">This pack requires a Windows plugin.</string>
+    <string name="mod_wrong_title">This pack targets another game.</string>
+    <string name="mod_unsupported">This package format is unsupported.</string>
+    <string name="game_resolution">3D resolution</string>
+    <string name="game_resolution_native">Original</string>
+    <string name="game_frame_target">Frame rate</string>
+    <string name="game_fps_experimental">%1$d FPS (experimental)</string>
+</resources>

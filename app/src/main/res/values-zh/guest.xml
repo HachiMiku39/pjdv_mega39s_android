@@ -1,0 +1,18 @@
+<resources>
+    <string name="guest_section">游戏运行时</string>
+    <string name="guest_choose_hint">选择包含 main.npdm、main 和 rtld 的已提取 ExeFS 目录。</string>
+    <string name="guest_choose">选择 ExeFS</string>
+    <string name="guest_start">启动游戏运行时（实验）</string>
+    <string name="guest_selected">已校验本作程序。</string>
+    <string name="guest_temporary">已校验本作程序。下次启动需重新选择目录。</string>
+    <string name="guest_gpu_unavailable">Vulkan 管线尚未准备好，可在「设备」中检查。</string>
+    <string name="guest_input_error">无法在此目录中读取受支持的《MEGA39’s》程序。</string>
+    <string name="guest_engine_error">无法加载 ARM64 运行时。</string>
+    <string name="guest_missing_service">系统调用 0x%1$02X 尚待实现</string>
+    <string name="guest_service_name">游戏请求的系统服务「%1$s」尚待实现</string>
+    <string name="guest_boot_limit">已达到启动测试上限</string>
+    <string name="guest_link_error">游戏加载器无法解析符号</string>
+    <string name="guest_result">启动已停下 · 已执行 %1$d 条客体指令 · %2$s · PC 0x%3$s · 已处理 %4$d 次系统调用</string>
+    <string name="guest_screen">游戏画面</string>
+    <string name="guest_back">返回启动页</string>
+</resources>

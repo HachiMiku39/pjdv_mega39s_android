@@ -1,0 +1,16 @@
+<resources>
+    <string name="mod_library">Mod 管理</string>
+    <string name="mod_import_hint">选择 ZIP 或已解压的文件夹。兼容的 Switch 资源包会自动启用，下次进入游戏时生效。</string>
+    <string name="mod_choose_zip">选择 ZIP</string>
+    <string name="mod_choose_folder">选择文件夹</string>
+    <string name="mod_installed">已安装</string>
+    <string name="mod_enabled_next">已启用「%1$s」，下次进入游戏时生效。</string>
+    <string name="mod_needs_conversion">这个 PC 资源包需要先转换为 Switch 格式。</string>
+    <string name="mod_windows_only">这个包依赖 Windows 插件。</string>
+    <string name="mod_wrong_title">这个包适用于其他游戏。</string>
+    <string name="mod_unsupported">暂不支持这种包格式。</string>
+    <string name="game_resolution">3D 渲染分辨率</string>
+    <string name="game_resolution_native">原分辨率</string>
+    <string name="game_frame_target">帧率</string>
+    <string name="game_fps_experimental">%1$d FPS（试验性）</string>
+</resources>

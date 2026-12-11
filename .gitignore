@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+**/build/
+**/.cxx/
+local.properties
+*.iml
+.idea/
+.DS_Store
+._*
+*.keystore
+*.jks
+*.keys
+*.xci
+*.nsp
+GameResources/
+captures/
+app/src/debug/jniLibs/

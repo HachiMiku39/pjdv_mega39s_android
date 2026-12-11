@@ -1,0 +1,9 @@
+<resources>
+    <string name="pad_edit_layout">コントローラー配置を編集</string>
+    <string name="pad_size_percent">サイズ %1$d%%</string>
+    <string name="pad_restore_layout">リセット</string>
+    <string name="pad_save_layout">保存</string>
+    <string name="pad_layout_hint">ボタンやスティックをドラッグして移動します。選択した入力のサイズを変更できます。</string>
+    <string name="pad_layout_overlap">%1$s と %2$s を離してから保存してください。</string>
+    <string name="pad_layout_save_error">配置を保存できません。空き容量を確認してください。</string>
+</resources>

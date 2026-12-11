@@ -1,0 +1,18 @@
+<resources>
+    <string name="guest_section">Game runtime</string>
+    <string name="guest_choose_hint">Select the extracted ExeFS directory containing main.npdm, main and rtld.</string>
+    <string name="guest_choose">Select ExeFS</string>
+    <string name="guest_start">Start game runtime (experimental)</string>
+    <string name="guest_selected">Game program verified.</string>
+    <string name="guest_temporary">Game program verified. Select it again after restarting.</string>
+    <string name="guest_gpu_unavailable">Preparing Vulkan pipelines failed. See Device for diagnostics.</string>
+    <string name="guest_input_error">Cannot read a supported MEGA39’s game program from this directory.</string>
+    <string name="guest_engine_error">The ARM64 runtime could not be loaded.</string>
+    <string name="guest_missing_service">System call 0x%1$02X is pending implementation</string>
+    <string name="guest_service_name">System service “%1$s” is pending implementation</string>
+    <string name="guest_boot_limit">Startup test limit reached</string>
+    <string name="guest_link_error">The game loader could not resolve a symbol</string>
+    <string name="guest_result">Startup stopped · %1$d guest instructions · %2$s · PC 0x%3$s · %4$d services handled</string>
+    <string name="guest_screen">Game display</string>
+    <string name="guest_back">Return to launcher</string>
+</resources>

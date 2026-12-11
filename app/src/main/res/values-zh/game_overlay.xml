@@ -1,0 +1,6 @@
+<resources>
+    <string name="game_overlay_settings">游戏显示设置</string>
+    <string name="game_overlay_stats">FPS、CPU 和内存</string>
+    <string name="game_overlay_controller">虚拟手柄</string>
+    <string name="game_overlay_controller_connected">虚拟手柄（连接实体手柄时自动隐藏）</string>
+</resources>

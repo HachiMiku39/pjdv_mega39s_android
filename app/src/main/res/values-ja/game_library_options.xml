@@ -1,0 +1,16 @@
+<resources>
+    <string name="mod_library">Mod 管理</string>
+    <string name="mod_import_hint">ZIP または展開済みのフォルダーを選択してください。対応する Switch 用リソースは次回のゲーム起動から有効になります。</string>
+    <string name="mod_choose_zip">ZIP を選択</string>
+    <string name="mod_choose_folder">フォルダーを選択</string>
+    <string name="mod_installed">インストール済み</string>
+    <string name="mod_enabled_next">%1$s を有効にしました。次の起動から適用されます。</string>
+    <string name="mod_needs_conversion">この PC 用パックは Switch 形式への変換が必要です。</string>
+    <string name="mod_windows_only">このパックには Windows 用プラグインが必要です。</string>
+    <string name="mod_wrong_title">別のゲーム向けのパックです。</string>
+    <string name="mod_unsupported">この形式には対応していません。</string>
+    <string name="game_resolution">3D 描画解像度</string>
+    <string name="game_resolution_native">オリジナル</string>
+    <string name="game_frame_target">フレームレート</string>
+    <string name="game_fps_experimental">%1$d FPS（試験的）</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="eden_checking">ゲームデータを確認しています…</string>
+    <string name="eden_loading">Project DIVA を起動しています…</string>
+    <string name="eden_shader_progress">Vulkan シェーダー %1$d / %2$d</string>
+    <string name="eden_core_missing">ゲームコアを読み込めません。ARM64 コアを含むビルドをインストールしてください。</string>
+    <string name="eden_no_keys">有効な prod.keys を先に読み込んでください。</string>
+    <string name="eden_wrong_title">日本版 MEGA39’s のプログラム ID を確認できません。対応する XCI を選んでください。</string>
+    <string name="eden_document_failed">ゲームまたはローカルデータを開けません。XCI を選び直してください。</string>
+    <string name="eden_core_error">ゲームを終了しました（コア状態 %1$d）。</string>
+    <string name="eden_profile_busy">セーブまたは MOD が使用中です。他のプレイを終了してから再試行してください。</string>
+    <string name="eden_test_profile_failed">AutoPlay 用の日本版 v1.0.9 プログラムを検証し、独立したテストセーブを準備できませんでした。</string>
+    <string name="eden_resolution_failed">選択した描画倍率をコアに設定できませんでした。</string>
+    <string name="eden_autoplay_rejected">起動したゲームで日本版 v1.0.9 の判定コードを確認できなかったため、AutoPlay を停止しました。</string>
+</resources>

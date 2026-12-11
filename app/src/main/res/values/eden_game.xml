@@ -1,0 +1,14 @@
+<resources>
+    <string name="eden_checking">Checking game data…</string>
+    <string name="eden_loading">Opening Project DIVA…</string>
+    <string name="eden_shader_progress">Vulkan shaders: %1$d / %2$d</string>
+    <string name="eden_core_missing">The game core could not be loaded. Install a build that includes the ARM64 core.</string>
+    <string name="eden_no_keys">Import a valid prod.keys file before playing.</string>
+    <string name="eden_wrong_title">Choose the Japanese MEGA39’s XCI. Its program ID could not be verified.</string>
+    <string name="eden_document_failed">The selected game or its local data could not be opened. Select the XCI again.</string>
+    <string name="eden_core_error">The game stopped (core status %1$d).</string>
+    <string name="eden_profile_busy">The normal save or Mod configuration is in use. Close the other game session before trying again.</string>
+    <string name="eden_test_profile_failed">AutoPlay could not verify the supported Japanese v1.0.9 program and prepare an isolated test save.</string>
+    <string name="eden_resolution_failed">The game core could not apply the selected render scale.</string>
+    <string name="eden_autoplay_rejected">AutoPlay stopped because the running game could not verify the Japanese v1.0.9 judgement code.</string>
+</resources>

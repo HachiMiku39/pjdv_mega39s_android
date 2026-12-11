@@ -1,0 +1,26 @@
+<resources>
+    <string name="shader_title">着色器缓存</string>
+    <string name="shader_scope">这里统计 Vulkan 预览实际使用的管线。</string>
+    <string name="shader_progress">正在准备管线 · %1$d/%2$d</string>
+    <string name="shader_count">就绪管线 %1$d/%2$d · 缓存 %3$d 字节</string>
+    <string name="shader_waiting">打开 Vulkan 预览即可初始化渲染器。</string>
+    <string name="shader_cold">首次创建缓存</string>
+    <string name="shader_restored">已恢复兼容的缓存</string>
+    <string name="shader_corrupt">检测到缓存损坏</string>
+    <string name="shader_mismatch">缓存对应的图形配置已变更</string>
+    <string name="shader_rebuilt">缓存已重建</string>
+    <string name="shader_cleared">磁盘缓存已清除</string>
+    <string name="shader_unavailable">缓存不可用</string>
+    <string name="shader_auto">自动管理磁盘缓存</string>
+    <string name="shader_update">应用更新后预编译</string>
+    <string name="shader_song">打歌前预热</string>
+    <string name="shader_song_scope">打歌前预热偏好已预留给实时游戏渲染器。游戏影片由 Android 媒体解码器播放。</string>
+    <string name="shader_rebuild">在 Vulkan 预览中重建</string>
+    <string name="shader_clear">清除磁盘缓存</string>
+    <string name="shader_export">导出脱敏诊断日志</string>
+    <string name="shader_exported">诊断日志已保存</string>
+    <string name="shader_export_error">无法写入诊断日志</string>
+    <string name="shader_translations">本地着色器翻译 · %1$d 项，%2$d 字节</string>
+    <string name="shader_percent">%1$d%%</string>
+    <string name="shader_prepare_reason">首次运行或更新后，提前为当前 GPU 准备管线，减少绘制第一帧时的等待。</string>
+</resources>

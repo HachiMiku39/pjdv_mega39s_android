@@ -1,0 +1,13 @@
+<resources>
+    <string name="songs_heading">楽曲データベース</string>
+    <string name="songs_hint">展開済みのゲームフォルダを選ぶと、起動時にその場所からリソースを読み込みます。曲目を確認するには pv_db.txt だけでも選択できます。</string>
+    <string name="songs_folder">展開済みフォルダを選択</string>
+    <string name="songs_file">pv_db.txt を選択</string>
+    <string name="songs_cancel">読み込みを中止</string>
+    <string name="songs_error">読み込めませんでした。ゲームのバージョン別フォルダか pv_db.txt を直接選んでください。</string>
+    <string name="songs_source">%1$d 曲 · %2$s</string>
+    <string name="songs_search">曲名・PV 番号で検索</string>
+    <string name="songs_empty">該当する曲がありません</string>
+    <string name="songs_prev">前へ</string>
+    <string name="songs_next">次へ</string>
+</resources>

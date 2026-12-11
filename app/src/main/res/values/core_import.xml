@@ -1,0 +1,23 @@
+<resources>
+    <string name="core_choose_keys">Choose prod.keys</string>
+    <string name="core_replace_keys">Replace prod.keys</string>
+    <string name="core_keys_error">Could not import the key file. Select a valid prod.keys file.</string>
+    <string name="core_play_game">Play MEGA39’s</string>
+    <string name="core_resolution">Vulkan rendering scale</string>
+    <string name="core_switch_mods">Switch mods</string>
+    <string name="core_mod_hint">Select a ZIP with a romfs folder, then turn it on for the next game session.</string>
+    <string name="core_import_mod">Import mod ZIP</string>
+    <string name="core_mod_error">Mod: %1$s</string>
+    <string name="core_module_version">Embedded Eden %1$s · Vulkan</string>
+    <string name="core_module_check">Check for core updates</string>
+    <string name="core_module_current">The embedded core is current (upstream %1$s).</string>
+    <string name="core_module_new">Upstream %1$s is available. Core updates are delivered in a PJDV update.</string>
+    <string name="core_module_offline">Version check unavailable. Offline play remains available.</string>
+    <string name="core_experiments">Experiments</string>
+    <string name="core_font">Google Sans for lyrics, song titles and costume names</string>
+    <string name="core_autoplay">AutoPlay for this session</string>
+    <string name="core_autoplay_hint">JP 1.0.9. Test scores are kept in a disposable save.</string>
+    <string name="core_font_zip">Import game font ZIP</string>
+    <string name="core_font_installed">Font pack installed (%1$s)</string>
+    <string name="core_dev_tools">Runtime diagnostics</string>
+</resources>

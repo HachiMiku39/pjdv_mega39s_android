@@ -1,0 +1,10 @@
+<resources>
+    <string name="media_heading">Game video</string>
+    <string name="media_note">Play an MP4 from an extracted game folder.</string>
+    <string name="media_select">Choose MP4</string>
+    <string name="media_loading">Preparing video</string>
+    <string name="media_playing">Playing</string>
+    <string name="media_complete">Playback complete</string>
+    <string name="media_error">Could not play this file. Check access and format.</string>
+    <string name="media_replay">Play again</string>
+</resources>

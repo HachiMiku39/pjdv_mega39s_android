@@ -1,0 +1,9 @@
+<resources>
+    <string name="pad_edit_layout">Edit controller layout</string>
+    <string name="pad_size_percent">Size %1$d%%</string>
+    <string name="pad_restore_layout">Reset</string>
+    <string name="pad_save_layout">Save</string>
+    <string name="pad_layout_hint">Drag a control to move it. Choose a control to change its size.</string>
+    <string name="pad_layout_overlap">Move %1$s and %2$s apart before saving.</string>
+    <string name="pad_layout_save_error">Could not save the layout. Check storage and try again.</string>
+</resources>

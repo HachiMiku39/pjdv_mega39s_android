@@ -1,0 +1,23 @@
+<resources>
+    <string name="core_choose_keys">选择 prod.keys</string>
+    <string name="core_replace_keys">更换 prod.keys</string>
+    <string name="core_keys_error">无法导入密钥文件，请选择有效的 prod.keys。</string>
+    <string name="core_play_game">开始游戏</string>
+    <string name="core_resolution">Vulkan 渲染倍率</string>
+    <string name="core_switch_mods">Switch Mod</string>
+    <string name="core_mod_hint">选择包含 romfs 文件夹的 ZIP，启用后下次启动游戏生效。</string>
+    <string name="core_import_mod">导入 Mod ZIP</string>
+    <string name="core_mod_error">Mod 操作失败：%1$s</string>
+    <string name="core_module_version">内置 Eden %1$s · Vulkan</string>
+    <string name="core_module_check">检查核心更新</string>
+    <string name="core_module_current">当前内核已是最新（上游 %1$s）。</string>
+    <string name="core_module_new">上游已发布 %1$s；适配后的核心将随 PJDV 更新提供。</string>
+    <string name="core_module_offline">暂时无法查询版本，可以离线游玩。</string>
+    <string name="core_experiments">实验功能</string>
+    <string name="core_font">歌词、歌名和服装名使用 Google Sans</string>
+    <string name="core_autoplay">本次启动使用 AutoPlay</string>
+    <string name="core_autoplay_hint">适用于日版 1.0.9，测试成绩仅写入临时存档。</string>
+    <string name="core_font_zip">导入游戏字体 ZIP</string>
+    <string name="core_font_installed">已安装 %1$s 字体包</string>
+    <string name="core_dev_tools">开发者运行时诊断</string>
+</resources>

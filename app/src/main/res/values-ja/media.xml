@@ -1,0 +1,10 @@
+<resources>
+    <string name="media_heading">ゲーム映像</string>
+    <string name="media_note">展開済みのゲームフォルダから MP4 を再生します。</string>
+    <string name="media_select">MP4 を選択</string>
+    <string name="media_loading">再生準備中</string>
+    <string name="media_playing">再生中</string>
+    <string name="media_complete">再生終了</string>
+    <string name="media_error">再生できません。ファイルへのアクセスと形式を確認してください。</string>
+    <string name="media_replay">もう一度再生</string>
+</resources>

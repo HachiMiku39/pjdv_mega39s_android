@@ -1,0 +1,13 @@
+<resources>
+    <string name="songs_heading">Song catalog</string>
+    <string name="songs_hint">Select the extracted game folder to use its files in place. You can also select pv_db.txt to browse the song list.</string>
+    <string name="songs_folder">Choose extracted folder</string>
+    <string name="songs_file">Select pv_db.txt</string>
+    <string name="songs_cancel">Cancel indexing</string>
+    <string name="songs_error">Cannot read the catalog. Choose the folder for one game version or select its pv_db.txt directly.</string>
+    <string name="songs_source">%1$d titles · %2$s</string>
+    <string name="songs_search">Search by title or PV number</string>
+    <string name="songs_empty">No matching songs</string>
+    <string name="songs_prev">Previous page</string>
+    <string name="songs_next">Next page</string>
+</resources>

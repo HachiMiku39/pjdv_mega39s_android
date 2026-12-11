@@ -1,0 +1,8 @@
+PJDV M39 Android includes an Android ARM64 gameplay core built from Eden v0.2.1.
+
+Upstream project: https://git.eden-emu.dev/eden-emu/eden
+Source revision: 58c1e20ee58efa3900ba616207d460886214480b
+Copyright: Eden Emulator Project, yuzu Emulator Project and the upstream contributors identified in the source.
+The upstream Android adapter identifies GPL-3.0-or-later. Individual source files and third-party components carry their own notices. The upstream LICENSE.txt accompanies this notice as Eden-GPL3.txt.
+
+The PJDV source tree contains the build entry point at tools/build_eden_core.sh. The adapters in tools/eden adjust the host shader include path, select Android's public Vulkan loader for the default driver, verify user-provided font resources against the effective Program RomFS, and validate isolated AutoPlay sessions in the NSO loader.

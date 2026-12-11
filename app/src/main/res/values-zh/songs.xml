@@ -1,0 +1,13 @@
+<resources>
+    <string name="songs_heading">游戏曲库</string>
+    <string name="songs_hint">选择完整的已提取游戏目录，启动时将从原位置读取资源。也可单独选择 pv_db.txt 浏览曲目。</string>
+    <string name="songs_folder">选择已提取的游戏目录</string>
+    <string name="songs_file">选择 pv_db.txt</string>
+    <string name="songs_cancel">取消读取曲库</string>
+    <string name="songs_error">无法读取曲库。请选择一个游戏版本的目录，或直接选择其中的 pv_db.txt。</string>
+    <string name="songs_source">%1$d 首 · %2$s</string>
+    <string name="songs_search">按歌名或 PV 编号搜索</string>
+    <string name="songs_empty">没有匹配的曲目</string>
+    <string name="songs_prev">上一页</string>
+    <string name="songs_next">下一页</string>
+</resources>

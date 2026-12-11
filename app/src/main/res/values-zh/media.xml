@@ -1,0 +1,10 @@
+<resources>
+    <string name="media_heading">游戏影片</string>
+    <string name="media_note">播放已提取游戏目录里的 MP4 影片。</string>
+    <string name="media_select">选择 MP4</string>
+    <string name="media_loading">正在准备影片</string>
+    <string name="media_playing">播放中</string>
+    <string name="media_complete">播放完毕</string>
+    <string name="media_error">无法播放此文件，请检查读取权限和格式。</string>
+    <string name="media_replay">重新播放</string>
+</resources>

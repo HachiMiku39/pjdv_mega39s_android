@@ -1,0 +1,12 @@
+# Hash final compiler output as well as render-state/layout construction.
+set(key "PJDV host and guest pipeline schema v3")
+foreach(shader fullscreen.vert scene.frag present.frag)
+    file(SHA256 "${OBJ}/${shader}.h" digest)
+    string(APPEND key "${digest}")
+endforeach()
+foreach(source IN LISTS SOURCES)
+    file(SHA256 "${HOST}/${source}" digest)
+    string(APPEND key "${digest}")
+endforeach()
+string(SHA256 fingerprint "${key}")
+file(WRITE "${OBJ}/cache-fingerprint.h" "#define PJDV_HOST_FINGERPRINT \"${fingerprint}\"\n")

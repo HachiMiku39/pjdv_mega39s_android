@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00400000" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme"
+        android:supportsRtl="true">
+        <activity android:name=".VirtualPadEditorActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="sensorLandscape" android:resizeableActivity="true" />
+        <activity android:name=".EdenTestActivity"
+            android:process=":eden_test" android:enableOnBackInvokedCallback="false"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="sensorLandscape" android:resizeableActivity="true" />
+        <activity android:name=".EdenGameActivity"
+            android:process=":eden" android:enableOnBackInvokedCallback="false"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="true" />
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-nx-xci" />
+                <data android:mimeType="application/x-nintendo-switch-xci" />
+                <data android:mimeType="application/x-xci" />
+                <data android:mimeType="application/vnd.nintendo.switch.xci" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.xci" />
+                <data android:pathPattern=".*\\.XCI" />
+                <data tools:targetApi="s" android:pathSuffix=".xci" />
+                <data tools:targetApi="s" android:pathSuffix=".XCI" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="text/plain" />
+                <data android:pathPattern=".*pv_db\\.txt" />
+                <data tools:targetApi="s" android:pathSuffix="pv_db.txt" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="video/mp4" />
+                <data android:pathPattern=".*MEGA39sOP\\.mp4" />
+                <data android:pathPattern=".*SEGAlogo.*\\.mp4" />
+                <data tools:targetApi="s" android:pathSuffix="MEGA39sOP.mp4" />
+                <data tools:targetApi="s" android:pathSuffix="SEGAlogo_Attack_White_Ver.4.mp4" />
+                <data android:pathPattern=".*pv_.*\\.mp4" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

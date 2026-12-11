@@ -1,0 +1,26 @@
+<resources>
+    <string name="shader_title">Shader cache</string>
+    <string name="shader_scope">Counts the Vulkan pipelines used in the preview.</string>
+    <string name="shader_progress">Preparing pipelines · %1$d/%2$d</string>
+    <string name="shader_count">%1$d/%2$d pipelines ready · %3$d bytes in cache</string>
+    <string name="shader_waiting">Open the Vulkan preview to initialize the renderer.</string>
+    <string name="shader_cold">Starting with a new cache</string>
+    <string name="shader_restored">Compatible cache restored</string>
+    <string name="shader_corrupt">Damaged cache detected</string>
+    <string name="shader_mismatch">Cache identity changed</string>
+    <string name="shader_rebuilt">Cache rebuilt</string>
+    <string name="shader_cleared">Disk cache cleared</string>
+    <string name="shader_unavailable">Cache unavailable</string>
+    <string name="shader_auto">Manage disk cache automatically</string>
+    <string name="shader_update">Precompile after app updates</string>
+    <string name="shader_song">Warm up before a song</string>
+    <string name="shader_song_scope">Song warm-up is saved for a future gameplay renderer. Video playback uses the Android media decoder.</string>
+    <string name="shader_rebuild">Rebuild in Vulkan preview</string>
+    <string name="shader_clear">Clear disk cache</string>
+    <string name="shader_export">Export diagnostic log</string>
+    <string name="shader_exported">Diagnostic log saved</string>
+    <string name="shader_export_error">Cannot write diagnostic log</string>
+    <string name="shader_translations">Local shader translations · %1$d entries, %2$d bytes</string>
+    <string name="shader_percent">%1$d%%</string>
+    <string name="shader_prepare_reason">On first launch or after an update, preparing pipelines for this GPU reduces the wait for the first frame.</string>
+</resources>
