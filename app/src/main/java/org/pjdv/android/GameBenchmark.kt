@@ -158,10 +158,15 @@ internal class GameBenchmark(
             val issues = JSONArray()
             if (!metrics.complete) issues.put("no-complete-vulkan-history")
             val meta = JSONObject(header)
-            val advice = metrics.suggest(mode.height)
+            val panel = meta.getString("panel")
+            val profile = listOf("app","profile","display_id","display_px","viewport_px")
+                .joinToString("|") { meta.get(it).toString() }
+            val decision = PanelAdvice.resolve(mode.height, metrics.suggest(mode.height),
+                System.currentTimeMillis(), BenchSummary.previous720(activity,panel,profile))
+            val advice = decision.pick
             val summary = BenchSummary(mode.height, if (metrics.complete) metrics.fps() else null,
                 if (metrics.complete) metrics.worstFive else null, advice)
-            val kept = summary.save(activity,meta.getString("panel"))
+            val kept = summary.save(activity,panel,profile,decision.passed720At)
             val json = JSONObject(header).put("source","vulkan").put("synthetic",false)
                 .put("assessment",summary.json())
                 .put("times_ns",JSONArray(metrics.times)).put("telemetry",samples)
@@ -180,7 +185,7 @@ internal class GameBenchmark(
             val mem = values("rss_mib")
             val adviceText = if (advice != null) {
                 advice.describe(activity) + "\n" +
-                    activity.getString(if (advice.verified) R.string.bench_stable else R.string.bench_retest) +
+                    activity.getString(advice.explanation()) +
                     "\n" + activity.getString(R.string.bench_rates,metrics.fps(),metrics.worstFive)
             } else activity.getString(R.string.bench_insufficient)
             fun size(name: String) = meta.getJSONArray(name).let { it.getInt(0).toString()+"×"+it.getInt(1) }

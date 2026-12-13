@@ -22,4 +22,5 @@
     <string name="bench_rates">Average %1$.2f FPS · Slowest 5 s %2$.1f FPS</string>
     <string name="bench_insufficient">Insufficient presentation data. No recommendation. Keep the current settings.</string>
     <string name="bench_hardware">Snapdragon 8 Gen 2 or equivalent is the recommended minimum. Slower devices can also run the test.</string>
+    <string name="bench_prior">1080p fell short. A 720p test on this display met the 60 FPS target within the last hour.</string>
 </resources>

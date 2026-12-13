@@ -47,4 +47,21 @@ internal class BenchmarkMetrics(raw: LongArray, origin: Long) {
     }
 }
 
-internal data class BenchSuggestion(val height: Int, val fps: Int, val verified: Boolean)
+internal data class BenchSuggestion(
+    val height: Int, val fps: Int, val verified: Boolean, val priorTrial: Boolean = false
+)
+
+// Keep the latest successful 720p test for the same panel and build. An inconclusive
+// 1080p run must not receive a grade, even when a lower profile was measured earlier.
+internal data class PanelAdvice(val pick: BenchSuggestion?, val passed720At: Long) {
+    companion object {
+        fun resolve(height: Int, trial: BenchSuggestion?, now: Long, previous720: Long): PanelAdvice {
+            val recent = previous720 > 0 && previous720 <= now && now - previous720 <= 3_600_000L
+            if (height == 720) return PanelAdvice(trial, if (trial?.verified == true) now else 0L)
+            if (height != 1080 || !recent) return PanelAdvice(trial, 0L)
+            val pick = if (trial == null || trial.verified) trial
+                       else BenchSuggestion(720, 60, verified = false, priorTrial = true)
+            return PanelAdvice(pick, previous720)
+        }
+    }
+}

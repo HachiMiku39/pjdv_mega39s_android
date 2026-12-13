@@ -38,5 +38,18 @@ fun main() {
     check(slow.fps() > 59 && slow.worstFive == 45.0 && slow.suggest(720)?.verified == false)
     val jank = without { it in 1000..10003 && it % 1000 in 1..3 }
     check(jank.longFrames == 10 && jank.suggest(1080)?.verified == false)
+    val now = 20_000_000L
+    val pass = PanelAdvice.resolve(720,metrics.suggest(720),now,0)
+    check(pass.passed720At == now)
+    val miss = trial(40).suggest(1080)
+    val fallback = PanelAdvice.resolve(1080,miss,now+3600000,pass.passed720At)
+    check(fallback.pick == BenchSuggestion(720,60,verified = false,priorTrial = true))
+    check(fallback.passed720At == now)
+    check(PanelAdvice.resolve(1080,miss,now+3600001,now).pick == miss)
+    check(PanelAdvice.resolve(1080,miss,now-1,now).pick == miss)
+    check(PanelAdvice.resolve(1080,null,now+1,now).pick == null)
+    check(PanelAdvice.resolve(1080,metrics.suggest(1080),now+1,now).pick == metrics.suggest(1080))
+    check(PanelAdvice.resolve(720,trial(40).suggest(720),now+1,now).passed720At == 0L)
+    check(PanelAdvice.resolve(720,null,now+1,now).passed720At == 0L)
     println("Kotlin timing and recommendation checks passed")
 }

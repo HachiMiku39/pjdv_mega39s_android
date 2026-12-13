@@ -46,6 +46,12 @@ internal fun BenchSuggestion.describe(context: Context): String {
     return context.getString(R.string.bench_recommend,resolution,rate)
 }
 
+internal fun BenchSuggestion.explanation() = when {
+    verified -> R.string.bench_stable
+    priorTrial -> R.string.bench_prior
+    else -> R.string.bench_retest
+}
+
 // Launcher and game run in separate processes. Only the test process writes this
 // small, private summary. Player preferences belong to the launcher alone.
 internal data class BenchSummary(
@@ -54,13 +60,16 @@ internal data class BenchSummary(
     fun json() = JSONObject().put("tested",tested).put("measured",measured).put("worst_5s",worst)
         .put("suggestion",suggestion?.let {
             JSONObject().put("height",it.height).put("fps",it.fps).put("verified",it.verified)
+                .apply { if (it.priorTrial) put("prior_720p_pass",true) }
         })
 
-    fun save(context: Context, panel: String): Boolean = runCatching {
+    fun save(context: Context, panel: String, profile: String, passed720At: Long): Boolean = runCatching {
         val target = file(context,panel)
         val stream = target.startWrite()
         try {
-            stream.write(json().toString().toByteArray())
+            // Device time and profile context stay private, including on JSON export.
+            stream.write(json().put("context",profile).put("passed720At",passed720At)
+                .toString().toByteArray())
             target.finishWrite(stream)
         } catch (e: Exception) {
             target.failWrite(stream)
@@ -74,12 +83,18 @@ internal data class BenchSummary(
             return AtomicFile(File(context.filesDir,"benchmark-preview10-"+panel+".json"))
         }
 
+        fun previous720(context: Context, panel: String, profile: String): Long = runCatching {
+            val obj = JSONObject(file(context,panel).readFully().toString(Charsets.UTF_8))
+            if (obj.optString("context") == profile) obj.optLong("passed720At",0L) else 0L
+        }.getOrDefault(0L)
+
         fun read(context: Context, panel: String): BenchSummary? = runCatching {
             val obj = JSONObject(file(context,panel).readFully().toString(Charsets.UTF_8))
             val tested = obj.getInt("tested")
             require(tested == 720 || tested == 1080)
             val pick = obj.optJSONObject("suggestion")?.let {
-                BenchSuggestion(it.getInt("height"),it.getInt("fps"),it.getBoolean("verified"))
+                BenchSuggestion(it.getInt("height"),it.getInt("fps"),it.getBoolean("verified"),
+                    it.optBoolean("prior_720p_pass",false))
                     .also { item -> item.mode() }
             }
             BenchSummary(tested, obj.optDouble("measured").takeIf { it.isFinite() },
@@ -134,7 +149,7 @@ private fun BenchmarkSummaryCard(last: BenchSummary, panel: String, current: Gam
                     Text(stringResource(R.string.bench_rates,last.measured,last.worst),
                         style=MaterialTheme.typography.bodySmall)
                 }
-                Text(stringResource(if (choice.verified) R.string.bench_stable else R.string.bench_retest),
+                Text(stringResource(choice.explanation()),
                     style=MaterialTheme.typography.bodySmall)
                 val target = choice.mode()
                 if (current == target) {
