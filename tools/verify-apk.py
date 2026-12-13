@@ -2,6 +2,7 @@
 """Check the preview APK's signature, arm64 ELF segments and 16 KiB packaging."""
 
 import argparse
+import gzip
 import hashlib
 import os
 from pathlib import Path, PurePosixPath
@@ -72,6 +73,16 @@ def main():
                                                   "game-sprites-v1", "pjdvsaves"})
                 or path.name == "libpjdv_material_probe.so"):
                 raise ValueError(f"Unexpected game data or instrumentation in app: {entry.filename}")
+        for name, length in (("m39_default_sys.dat", 0x15264c), ("m39_default_pl.dat", 195768)):
+            path = "assets/" + name
+            expected = gzip.decompress((Path(__file__).resolve().parents[1] /
+                                        "app/src/main/assets" / (name + ".gz")).read_bytes())
+            if path in archive.namelist():
+                data = archive.read(path)
+            else:
+                data = gzip.decompress(archive.read(path + ".gz"))
+            if len(data) != length or data != expected:
+                raise ValueError(f"Invalid benchmark template {name}")
         libs = [entry for entry in archive.infolist() if entry.filename.startswith("lib/") and entry.filename.endswith(".so")]
         missing = required.difference(entry.filename for entry in libs)
         if missing:

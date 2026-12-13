@@ -2,7 +2,7 @@ package org.pjdv.android;
 
 import android.content.res.AssetManager;
 import android.util.Log;
-import java.io.ByteArrayOutputStream;
+import java.io.FileNotFoundException;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,8 +35,8 @@ final class M39SaveUnlock {
     private static final int ITEM_OFFSET = 4 + 0x1511f0;
     private static final int ITEM_COUNT = 1536;
 
-    private static final String ASSET_SYS = "m39_default_sys.dat.gz";
-    private static final String ASSET_PL = "m39_default_pl.dat.gz";
+    private static final String ASSET_SYS = "m39_default_sys.dat";
+    private static final String ASSET_PL = "m39_default_pl.dat";
 
     private M39SaveUnlock() {}
 
@@ -139,18 +139,13 @@ final class M39SaveUnlock {
             if (!Files.exists(sysPath)) {
                 if (assets == null) return;
                 Files.createDirectories(saveDir);
-                byte[] defaultSys = readGzipAsset(assets, ASSET_SYS, PROFILE_BYTES);
-                if (defaultSys != null) {
-                    unlockInPlace(defaultSys);
-                    writeAtomic(sysPath, defaultSys);
-                    if (!Files.exists(plPath)) {
-                        byte[] defaultPl = readGzipAsset(assets, ASSET_PL, PL_BYTES);
-                        if (defaultPl != null) {
-                            writeAtomic(plPath, defaultPl);
-                        }
-                    }
-                    Log.i(TAG, "Seeded clean unlocked post-tutorial save at " + rel);
+                byte[] defaultSys = readTemplate(assets, ASSET_SYS, PROFILE_BYTES);
+                if (!unlockInPlace(defaultSys).valid) throw new IOException("Invalid default profile");
+                if (!Files.exists(plPath)) {
+                    writeAtomic(plPath, readTemplate(assets, ASSET_PL, PL_BYTES));
                 }
+                writeAtomic(sysPath, defaultSys);
+                Log.i(TAG, "Prepared clean post-tutorial profile");
                 return;
             }
 
@@ -184,19 +179,29 @@ final class M39SaveUnlock {
         }
     }
 
-    private static byte[] readGzipAsset(AssetManager assets, String name, int expectedBytes) throws IOException {
-        try (InputStream raw = assets.open(name);
-             GZIPInputStream gz = new GZIPInputStream(raw)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream(expectedBytes);
-            byte[] chunk = new byte[16 * 1024];
-            int n;
-            while ((n = gz.read(chunk)) != -1) {
-                out.write(chunk, 0, n);
-                if (out.size() > expectedBytes) return null;
+    private static byte[] readTemplate(AssetManager assets, String name, int expectedBytes) throws IOException {
+        // Android packaging expands *.gz assets and strips that suffix. Also support
+        // toolchains that package the original gzip stream unchanged.
+        try (InputStream input = assets.open(name)) {
+            return readExact(input, expectedBytes);
+        } catch (FileNotFoundException missing) {
+            try (InputStream raw = assets.open(name + ".gz");
+                 GZIPInputStream input = new GZIPInputStream(raw)) {
+                return readExact(input, expectedBytes);
             }
-            byte[] data = out.toByteArray();
-            return data.length == expectedBytes ? data : null;
         }
+    }
+
+    private static byte[] readExact(InputStream input, int expectedBytes) throws IOException {
+        byte[] data = new byte[expectedBytes];
+        int pos = 0;
+        while (pos < data.length) {
+            int size = input.read(data, pos, data.length - pos);
+            if (size <= 0) throw new IOException("Truncated default profile");
+            pos += size;
+        }
+        if (input.read() != -1) throw new IOException("Oversized default profile");
+        return data;
     }
 
     private static void writeAtomic(Path target, byte[] data) throws IOException {

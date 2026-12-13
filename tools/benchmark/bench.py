@@ -33,7 +33,7 @@ def require(ok, reason):
 def layers(text, package=PACKAGES[0]):
     # Match the actual AutoPlay SurfaceView, not its container, launcher or regular game.
     pattern = re.compile(
-        r"^(?:RequestedLayerState\{)?((?:\d+\s+)?SurfaceView\[" + re.escape(package) + "/"
+        r"^(?:RequestedLayerState\{)?((?:[0-9a-fA-F]{1,16}\s+)?SurfaceView\[" + re.escape(package) + "/"
         r"(?:org\.pjdv\.android\.|\.?)EdenTestActivity\]\(BLAST\)#\d+)(?:\s|\}|$)")
     return {m[1] for line in text.splitlines() if (m := pattern.match(line.strip()))}
 

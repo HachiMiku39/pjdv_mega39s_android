@@ -136,6 +136,10 @@ class TestADB(unittest.TestCase):
         self.assertEqual(b.layers(listing),{LAYER})
         old="SurfaceView[org.pjdv.android/.EdenTestActivity](BLAST)#93"
         self.assertEqual(b.layers(old,b.PACKAGES[1]),{old})
+        xiaomi="ba264b0 SurfaceView[org.pjdv.android/org.pjdv.android.EdenTestActivity](BLAST)#25222"
+        listing="RequestedLayerState{"+xiaomi+" parentId=25221}"
+        self.assertEqual(b.layers(listing,b.PACKAGES[1]),{xiaomi})
+        self.assertFalse(b.layers("Background for "+xiaomi,b.PACKAGES[1]))
 
     def test_reject_changed_or_aborted_marker(self):
         meta=dict(b.synthetic(1), pid=900, start_ns=START, state="running")
