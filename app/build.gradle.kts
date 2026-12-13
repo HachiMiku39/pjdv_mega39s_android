@@ -11,12 +11,14 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "org.pjdv.android"
+        val sidecar = providers.gradleProperty("benchSidecar").orNull == "true"
+        applicationId = if (sidecar) "org.pjdv.android.bench" else "org.pjdv.android"
+        manifestPlaceholders["pjdvLabel"] = if (sidecar) "PJDV M39 Bench" else "@string/app_name"
         testInstrumentationRunner = "org.pjdv.android.qa.MaterialProbeRunner"
         minSdk = 28
         targetSdk = 35
         versionCode = 9
-        versionName = "0.1.0-preview9"
+        versionName = "0.1.0-preview9-bench1"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake.arguments += "-DANDROID_STL=c++_static"
     }

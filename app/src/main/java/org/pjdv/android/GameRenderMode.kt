@@ -33,5 +33,7 @@ enum class GameRenderMode(val height: Int, val fps: Int, val experimental: Boole
 internal object GameDisplayBackend {
     @JvmStatic external fun configure(height: Int, fps: Int): Boolean
     @JvmStatic external fun refreshWindowSize()
+    @JvmStatic external fun beginTiming()
+    @JvmStatic external fun endTiming(): LongArray
     @JvmStatic external fun presentCount(): Long
 }

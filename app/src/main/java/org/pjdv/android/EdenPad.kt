@@ -5,6 +5,7 @@ import org.yuzu.yuzu_emu.features.input.NativeInput
 /** Merge virtual and physical sources before sending real press/release transitions. */
 internal class EdenPad : GamePadSink {
     override val supportsSticks = true
+    var onConfirm: (() -> Unit)? = null
     var outputHeight = 720
     var enabled = false
         set(value) { if (!value && field) clearInput(); field = value }
@@ -30,6 +31,7 @@ internal class EdenPad : GamePadSink {
         if (mask == 0L) buttons.remove(source) else buttons[source] = mask
         val next = buttons.values.fold(0L) { union, value -> union or value }
         val changed = aggregate xor next
+        if (changed and next and 1L != 0L) onConfirm?.invoke()
         for (bit in 0 until 22) {
             val key = 1L shl bit
             if (changed and key != 0L) NativeInput.onOverlayButtonEventImpl(0, bit, if (next and key != 0L) 1 else 0)

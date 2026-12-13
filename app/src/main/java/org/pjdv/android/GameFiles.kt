@@ -399,6 +399,21 @@ internal fun GameFilesScreen(
                 mode.save(settings)
                 renderMode = mode
             }
+            FilledTonalButton(
+                enabled = readyToPlay,
+                modifier = Modifier.fillMaxWidth().testTag("pjdv_benchmark"),
+                onClick = { model.current?.let { game ->
+                    android.app.AlertDialog.Builder(context)
+                        .setTitle(R.string.bench_title).setMessage(R.string.bench_guide)
+                        .setPositiveButton("720p · 60") { _, _ ->
+                            EdenGameActivity.startBenchmark(context, game.uri, 720)
+                        }
+                        .setNeutralButton("1080p · 60") { _, _ ->
+                            EdenGameActivity.startBenchmark(context, game.uri, 1080)
+                        }
+                        .setNegativeButton(android.R.string.cancel, null).show()
+                } }
+            ) { Text(stringResource(R.string.bench_title)) }
         }
 
         // Controls & Haptics Card

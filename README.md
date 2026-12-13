@@ -1,8 +1,24 @@
 # PJDV M39 · Android
 
-[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview9) · [Gemini 开发交接](GEMINI_HANDOFF.md)
+[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [性能测试指南](docs/ANDROID-BENCHMARK.md) · [开发交接](GEMINI_HANDOFF.md)
 
-PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用。应用将 Eden v0.2.1 的模拟核心、Maxwell 着色器翻译和 Vulkan 渲染器编入 ARM64 APK。PJDV 提供 Android 启动器、Surface、输入和私有数据目录。支持 Android 9（API 28）及以上，界面提供中文、日文和英文。[固定版本的核心源码](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b)
+PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用。APK 内置 [Eden v0.2.1 核心](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b)、Maxwell 着色器翻译和 Vulkan 渲染器。界面提供中文、日文和英文。
+
+## 设备要求
+
+- **设备性能必须高于骁龙 8 Gen 2（Snapdragon 8 Gen 2）**。骁龙 8 Gen 2 本身及同等或更低性能的设备不在支持范围内。
+- Android 9（API 28）或更高版本、ARM64 和 Vulkan。
+- **华为设备需要使用卓易通。** 我们尚未在华为设备上测试，无法保证安装成功或游戏能正常运行。
+
+## Android 0.1.0-preview9-bench1
+
+**已装 preview9 的玩家请选 `sidecar.apk` 结尾的并排版**，在新图标 PJDV M39 Bench 中重新选择自己的游戏文件。本次签名与已发布的 preview9 不同，请保留旧版和原存档。两款 APK 均不包含 XCI 或密钥。
+
+在启动页「显示与性能」打开《ゴーストルール》性能测试，选择 720p 或 1080p，再手动选择 EXTREME 演奏和默认服装。在最后的开始确认页点「⋯ → 准备采集」，按 A 开始。测试采用独立临时 AutoPlay 存档，关闭 Mod，目标 60 FPS，统计确认后第 24 至 214 秒。
+
+- 游戏内可查看呈现帧率、P95/P99 帧间隔、超过 50 ms 的长帧、电池温度及游戏进程内存，并导出 JSON。驱动不提供可靠呈现时间时，应用会提示使用 ADB 对照。
+- [只读 ADB 工具](tools/benchmark)按渲染档位和数据来源分组，分别记录 Fold7 内外屏。渲染目标、Surface 缓冲区、游戏视口和屏幕像素分别列出。
+- bench1 已完成构建与合成测试，尚未完成小米 15 Ultra、Fold7 和 Redmi Pad Mini 的真机对照。工具包的示例图使用合成数据。
 
 ## Android 0.1.0-preview9
 
@@ -33,11 +49,12 @@ Fold7 外屏实测与采样方法见[《ゴーストルール》测试记录](do
 
 ## 安装
 
-下载或复制 `PJDV-M39-Android-0.1.0-preview9-arm64-debug.apk` 到设备后打开安装。使用 ADB 时，解锁手机、开启 USB 调试并允许这台电脑，然后执行以下命令。安装包采用开发测试签名。
+1. 选择 `PJDV-M39-preview9-bench1-sidecar.apk` 可与旧版并存。若全新安装或本地已有同签名版，也可用原包名的 `PJDV-M39-preview9-bench1-integrated.apk`。两者功能相同，选一个即可。
+2. 在 Android 文件管理器中打开 APK 安装。使用 ADB 时，连接一台已授权的设备，在下载目录执行下方命令。跑分采集脚本不会代为安装应用。
 
 ```sh
-adb -d install -r PJDV-M39-Android-0.1.0-preview9-arm64-debug.apk
-adb -d shell am start -n org.pjdv.android/.MainActivity
+adb -d install -r PJDV-M39-preview9-bench1-sidecar.apk
+adb -d shell am start -n org.pjdv.android.bench/org.pjdv.android.MainActivity
 ```
 
 ## 从源码构建
@@ -56,7 +73,11 @@ python3 tools/verify-apk.py app/build/outputs/apk/debug/app-debug.apk
 
 `app/src/main/cpp` 下的 GLSL 由 NDK 的 glslc 编译为 SPIR-V。APK 仅含 arm64-v8a 原生库。打包检查同时验证签名、ELF 加载段和 APK 内原生库的 16 KB 对齐。[Android 原生库页大小说明](https://developer.android.com/guide/practices/page-sizes)
 
-## 复测真机
+如需并排安装版，请在 Gradle 命令中加上 `-PbenchSidecar=true`。
+
+## 开发者界面冒烟测试（会临时修改设备设置）
+
+日常性能测试请使用[只读采集流程](docs/ANDROID-BENCHMARK.md)。
 
 用下面的命令从普通启动界面依次检查触点坐标、旋转、进入后台、返回和手动继续。解锁测试设备并将其保持在前台。运行脚本需要 Python 3 和已授权的单台 USB 真机。可省略 `--layer` 测试正常的发行行为；指定时使用与设备 ABI 匹配的 Khronos 官方验证层。日志与截图写入指定目录。脚本结束时恢复旋转与调试层设置。[Android 调试层说明](https://developer.android.com/ndk/guides/graphics/validation-layer)
 

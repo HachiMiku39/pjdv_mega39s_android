@@ -31,6 +31,10 @@ public final class EdenDiagnosticRun implements Closeable {
         catch (IOException | RuntimeException e) { channel.close(); throw e; }
     }
     static EdenDiagnosticRun prepare(File edenRoot,FileChannel xci,Path verifiedMain) throws IOException {
+        return prepare(edenRoot,xci,verifiedMain,true);
+    }
+    static EdenDiagnosticRun prepare(File edenRoot,FileChannel xci,Path verifiedMain,
+                                     boolean usePlayerProfile) throws IOException {
         Closeable lease=acquireOrdinary(edenRoot); Path root=null;
         try {
             Path normal=edenRoot.toPath().toRealPath();
@@ -48,14 +52,17 @@ public final class EdenDiagnosticRun implements Closeable {
             root=Files.createDirectory(tests.resolve(UUID.randomUUID().toString()));
             copyPrivate(normal,root,"keys/prod.keys",true);
             copyPrivate(normal,root,"keys/title.keys",false);
-            copyPrivate(normal,root,"nand/user/save",false);
-            copyPrivate(normal,root,"nand/user/saveMeta",false);
-            copyPrivate(normal,root,"nand/system/save",false);
+            // The benchmark starts from the packaged clean profile, never from player progress.
+            if (usePlayerProfile) {
+                copyPrivate(normal,root,"nand/user/save",false);
+                copyPrivate(normal,root,"nand/user/saveMeta",false);
+                copyPrivate(normal,root,"nand/system/save",false);
+            }
             // Firmware and installed title updates are immutable content. Keep the
             // name tables private; link just regular .nca payloads under Contents.
             linkContent(normal,root,"nand/system/Contents");
             linkContent(normal,root,"nand/user/Contents");
-            includeDataOnlyMods(normal,root);
+            if (usePlayerProfile) includeDataOnlyMods(normal,root);
             M39JudgePatch.write(root);
             Files.write(root.resolve(".pjdv-autoplay-v1"),new byte[]{1},StandardOpenOption.CREATE_NEW);
             return new EdenDiagnosticRun(root,lease);

@@ -14,6 +14,10 @@ public final class M39AutoPlayLaunch {
     public static native int coreEvidence();
     /** Call on an IO thread in a fresh :eden_test process before native initialization. */
     public static EdenDiagnosticRun prepareForActivity(Context context,File edenRoot,Uri selectedXci) throws IOException {
+        return prepareForActivity(context,edenRoot,selectedXci,true);
+    }
+    static EdenDiagnosticRun prepareForActivity(Context context,File edenRoot,Uri selectedXci,
+                                               boolean usePlayerProfile) throws IOException {
         Path files=context.getFilesDir().toPath();
         if(selectedXci==null || !"content".equals(selectedXci.getScheme())) throw new IOException("XCI unavailable");
         Path candidate=edenRoot.toPath().toAbsolutePath().normalize();
@@ -25,7 +29,7 @@ public final class M39AutoPlayLaunch {
         ParcelFileDescriptor fd=context.getContentResolver().openFileDescriptor(selectedXci,"r");
         if(fd==null) throw new IOException("Selected XCI unavailable");
         try(ParcelFileDescriptor.AutoCloseInputStream source=new ParcelFileDescriptor.AutoCloseInputStream(fd)) {
-            return EdenDiagnosticRun.prepare(edenRoot,source.getChannel(),null);
+            return EdenDiagnosticRun.prepare(edenRoot,source.getChannel(),null,usePlayerProfile);
         }
     }
 }

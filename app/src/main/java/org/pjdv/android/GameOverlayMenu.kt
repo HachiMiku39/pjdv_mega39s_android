@@ -12,7 +12,8 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /** Game and AutoPlay use separate processes. The flag file is shared by both. */
-internal fun attachGameOverlayMenu(activity: Activity, frame: FrameLayout, pad: GuestPadView, hud: GamePerfHud) {
+internal fun attachGameOverlayMenu(activity: Activity, frame: FrameLayout, pad: GuestPadView, hud: GamePerfHud,
+                                   benchmark: GameBenchmark? = null) {
     val density = activity.resources.displayMetrics.density
     fun dp(value: Int) = (value * density).roundToInt()
     val hidden = File(activity.filesDir, "performance-hud.hidden")
@@ -45,6 +46,7 @@ internal fun attachGameOverlayMenu(activity: Activity, frame: FrameLayout, pad: 
         popup.menu.add(0, 3, 2, R.string.game_overlay_haptics).apply {
             isCheckable = true; isChecked = pad.virtualHapticsEnabled
         }
+        benchmark?.let { popup.menu.add(0, 4, 3, it.actionTitle) }
         popup.setOnMenuItemClickListener { item ->
             when(item.itemId) {
                 1 -> {
@@ -56,6 +58,7 @@ internal fun attachGameOverlayMenu(activity: Activity, frame: FrameLayout, pad: 
                 }
                 2 -> { pad.setVirtualControlsEnabled(!pad.virtualControlsEnabled); true }
                 3 -> { pad.setVirtualHapticsEnabled(!pad.virtualHapticsEnabled); true }
+                4 -> { benchmark?.menu(); true }
                 else -> false
             }
         }

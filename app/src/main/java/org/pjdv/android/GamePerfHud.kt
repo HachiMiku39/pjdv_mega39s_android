@@ -78,18 +78,18 @@ internal class GamePerfHud(context: Context) : TextView(context) {
             val fps = presentFps.takeIf { it.isFinite() && it >= 0 }
                 ?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "—"
             val ram = rssKiB?.let { "%.0f MiB".format(Locale.ROOT, it / 1024.0) } ?: "—"
-            text = String.format(Locale.ROOT, "FPS %s\nCPU %.0f%%\nRAM %s", fps, cpuPercent, ram)
+            text = String.format(Locale.ROOT, "VK submit %s\nCPU %.0f%%\nRAM %s", fps, cpuPercent, ram)
         }
     }
+}
 
-    private fun residentKiB(): Long? = try {
-        File("/proc/self/status").useLines { lines ->
-            lines.firstOrNull { it.startsWith("VmRSS:") }
-                ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLongOrNull()
-        }
-    } catch (_: IOException) {
-        null
-    } catch (_: SecurityException) {
-        null
+internal fun residentKiB(): Long? = try {
+    File("/proc/self/status").useLines { lines ->
+        lines.firstOrNull { it.startsWith("VmRSS:") }
+            ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLongOrNull()
     }
+} catch (_: IOException) {
+    null
+} catch (_: SecurityException) {
+    null
 }

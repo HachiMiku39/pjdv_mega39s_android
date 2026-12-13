@@ -55,12 +55,14 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             launch(context, uri, mode, scopedFont, unlockAll, EdenGameActivity::class.java)
         fun startAutoPlay(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean = true) =
             launch(context, uri, mode, scopedFont, false, EdenTestActivity::class.java)
+        internal fun startBenchmark(context: Context, uri: Uri, height: Int) =
+            launch(context, uri, GameRenderMode.legacy(height), false, false, EdenTestActivity::class.java, true)
         private fun launch(context: Context, uri: Uri, mode: GameRenderMode, scopedFont: Boolean,
-                           unlockAll: Boolean, activity: Class<out EdenGameActivity>) {
+                           unlockAll: Boolean, activity: Class<out EdenGameActivity>, benchmark: Boolean = false) {
             require(uri.scheme == "content")
             context.startActivity(Intent(context, activity).setData(uri)
                 .putExtra(GameRenderMode.KEY, mode.name).putExtra("scoped_font", scopedFont)
-                .putExtra("unlock_all", unlockAll)
+                .putExtra("unlock_all", unlockAll).putExtra("benchmark", benchmark)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
@@ -78,6 +80,8 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
 
     private val handler = Handler(Looper.getMainLooper())
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val benchmarking get() = this is EdenTestActivity && intent.getBooleanExtra("benchmark",false)
+    private var benchmark: GameBenchmark? = null
     private val input = EdenPad()
     private lateinit var frame: FrameLayout
     private lateinit var pad: GuestPadView
@@ -210,7 +214,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             val w = right - left
             val h = bottom - top
             if (w > 1 && h > 1) {
-                val next = renderMode.presentationHeight(w, h)
+                val next = if (benchmarking) 1080 else renderMode.presentationHeight(w, h)
                 if (next != requestedBufferHeight) {
                     requestedBufferHeight = next
                     output.holder.setFixedSize(next / 9 * 16, next)
@@ -231,7 +235,14 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         }
         frame.addView(label, FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         perfHud = GamePerfHud(this)
-        attachGameOverlayMenu(this, frame, pad, perfHud)
+        if (benchmarking) {
+            val capture = GameBenchmark(this, output, renderMode) {
+                foldFeature?.state != FoldingFeature.State.HALF_OPENED && !isInMultiWindowMode
+            }
+            benchmark = capture
+            input.onConfirm = capture::confirm
+        }
+        attachGameOverlayMenu(this, frame, pad, perfHud, benchmark)
         setContentView(frame)
 
         // Track foldable hinge state for automatic Tabletop Mode & unfolded layout optimization.
@@ -240,7 +251,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 WindowInfoTracker.getOrCreate(this@EdenGameActivity)
                     .windowLayoutInfo(this@EdenGameActivity)
                     .collect { info ->
-                        foldFeature = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+                        val nextFold = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+                        if (foldFeature?.state != nextFold?.state) benchmark?.abort()
+                        foldFeature = nextFold
                         applyFoldableViewportLayout(frame.width, frame.height)
                     }
             }
@@ -254,7 +267,8 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     else throw StartFailure(R.string.eden_profile_busy)
                 }
                 val appLanguage = AppLanguagePreference.read(filesDir)
-                val gameLanguage = AppLanguagePreference.gameLanguage(appLanguage)
+                val gameLanguage = if (benchmarking) AppLanguagePreference.LANG_JA
+                    else AppLanguagePreference.gameLanguage(appLanguage)
                 val languageIndex = AppLanguagePreference.switchLanguageIndex(gameLanguage)
                 NativeLibrary.bind(this, uri)
                 System.loadLibrary("yuzu-android")
@@ -272,7 +286,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 if (GameMetadata.getProgramId(uri.toString()).toLongOrNull() != titleId)
                     throw StartFailure(R.string.eden_wrong_title)
                 if (this is EdenTestActivity) {
-                    QaSongSeed.install(this, profileRoot, titleId)
+                    if (benchmarking) {
+                        M39SaveUnlock.prepareSave(profileRoot, NativeLibrary.getSavePath(titleId.toString()), assets, true)
+                    } else QaSongSeed.install(this, profileRoot, titleId)
                 } else if (intent.getBooleanExtra("unlock_all", true)) {
                     M39SaveUnlock.prepareSave(profileRoot, NativeLibrary.getSavePath(titleId.toString()), assets, true)
                 }
@@ -296,6 +312,8 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     NativeConfig.getInt("use_docked_mode", false) != docked ||
                     NativeConfig.getInt("language_index", false) != languageIndex ||
                     NativeConfig.getInt("resolution_setup", false) != scale ||
+                    (benchmarking && NativeConfig.getInt("scaling_filter", false) !=
+                        (if (renderMode.height == 720) 2 else 1)) ||
                     !NativeConfig.getBoolean("use_speed_limit", false) ||
                     NativeConfig.getShort("speed_limit", false).toInt() != 100)
                     throw StartFailure(R.string.eden_resolution_failed)
@@ -417,18 +435,27 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     override fun surfaceCreated(holder: SurfaceHolder) = Unit
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
+        if (benchmarking && (width != 1920 || height != 1080)) benchmark?.abort()
         surfaceHeight=height
         input.outputHeight=height
         surface=holder.surface
         reconcile()
     }
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        benchmark?.abort()
         surface=null
         reconcile()
         if (boundSurface != null) { NativeLibrary.surfaceDestroyed();boundSurface=null }
     }
     override fun onResume() { super.onResume();foreground=true;reconcile() }
+    @Deprecated("Activity result for the system document picker")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode,resultCode,data)
+        if (requestCode == GameBenchmark.EXPORT && resultCode == RESULT_OK)
+            data?.data?.let { benchmark?.save(it) }
+    }
     override fun onPause() {
+        benchmark?.abort()
         foreground=false
         if (::perfHud.isInitialized) perfHud.resetSample()
         reconcile()
@@ -441,6 +468,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         if (!runningCall) finish()
     }
     override fun onDestroy() {
+        benchmark?.close()
         uiScope.cancel()
         stopping=true;closeKeyboard();reconcile()
         if (!runningCall && !preparing) releaseOwner()
@@ -506,7 +534,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
 class EdenTestActivity : EdenGameActivity() {
     override fun prepareRoot(uri: Uri): File {
         check(android.app.Application.getProcessName()==packageName + ":eden_test")
-        val run = M39AutoPlayLaunch.prepareForActivity(this,root(this),uri)
+        val run = M39AutoPlayLaunch.prepareForActivity(this,root(this),uri,!benchmarking)
         profileLease=run
         return run.root
     }

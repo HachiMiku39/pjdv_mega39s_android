@@ -1,6 +1,8 @@
 # PJDV M39 Android 开发交接
 
-**当前发布基线为 `v0.1.0-preview9`，包名 `org.pjdv.android`，versionCode 9。** Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview9) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
+**当前预发布版为 `v0.1.0-preview9-bench1`，versionCode 9。** 集成版包名为 `org.pjdv.android`，并排版为 `org.pjdv.android.bench`。公开 preview9 的签名与 bench1 不同，已有用户应安装并排版。 Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
+
+bench1 的[性能测试](docs/ANDROID-BENCHMARK.md)保持 1920×1080 呈现缓冲区，支持 720p 和 1080p 两种渲染配置。仅支持性能高于骁龙 8 Gen 2 的设备。华为设备需要使用卓易通，未经测试，不保证运行。
 
 preview9 的 720p 按游戏视口选取呈现缓冲区。保留场景档位、Vulkan 输出尺寸、屏幕呈现帧率三个独立指标。[Fold7 外屏实测](docs/FOLD7-PREVIEW9.md)
 
@@ -25,12 +27,13 @@ preview9 的 720p 按游戏视口选取呈现缓冲区。保留场景档位、Vu
 
 | 版本和环境 | 验证结果 |
 | --- | --- |
+| bench1，构建与合成回归 | 两种 APK 构建通过，Lint 为 0 错误、58 项警告。通过 15 项 Python 测试、Kotlin 和 C++ 计时检查。三机真机演奏待测。 |
 | preview6，小米 15 Ultra / Adreno 830 | 《ゴーストルール》EXTREME、手持 1×、720p 输出，AutoPlay 正常结算。715 COOL、715 连击、730,510 分。约 210 秒屏幕呈现平均 59.87 FPS，P99 帧间隔 24.99 ms，出现两次超过 50 ms 的长帧。 |
 | preview6，同一真机 | 已适配的《Electric Angel (Arrange Cover)》进入演奏。已核对曲名与首句歌词用到的 Google Sans／Noto CJK 字形。游戏显示的文本语言取决于 Mod 自带的翻译。 |
 | preview7，折叠屏模拟器 | 原分辨率、720p、1080p 的 30/60 档均可选择，重启后保留。已验证单独移动与缩放虚拟按键，以及 Electric Angel ZIP 和 Rage Winter 2020 文件夹组合启用后重启。 |
 | preview7，小米 15 Ultra | 六档原生配置调用通过，非法分辨率和帧率被拒绝。此次调用未采集实际游戏帧。 |
 
-本次发布前已用一份干净的源码副本重建应用，复用了已构建的固定版本原生依赖，`:app:assembleDebug` 和 `:app:lintDebug` 通过，lint 记录 0 个错误、43 项警告。APK 的 168 个文件中，DEX、资源和游戏核心与小米测试包逐字节一致。两个 PJDV 原生库的 ELF 差异仅为 GNU build ID。另从固定上游版本重新应用适配，7 个修改文件和 5 个新增文件均与实测核心的源码一致。
+早期版本曾用一份干净的源码副本重建应用，复用了已构建的固定版本原生依赖，`:app:assembleDebug` 和 `:app:lintDebug` 通过，lint 记录 0 个错误、43 项警告。APK 的 168 个文件中，DEX、资源和游戏核心与小米测试包逐字节一致。两个 PJDV 原生库的 ELF 差异仅为 GNU build ID。另从固定上游版本重新应用适配，7 个修改文件和 5 个新增文件均与实测核心的源码一致。
 
 ## 下一轮真机验收
 

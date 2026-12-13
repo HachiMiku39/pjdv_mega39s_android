@@ -1,8 +1,24 @@
 # PJDV M39 for Android
 
-[中文](README.md) · [Download preview9](https://github.com/HachiMiku39/pjdv_mega39s_android/releases/tag/v0.1.0-preview9) · [Developer handoff](GEMINI_HANDOFF.md)
+[中文](README.md) · [Android downloads](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Benchmark guide (Chinese)](docs/ANDROID-BENCHMARK.md) · [Developer handoff](GEMINI_HANDOFF.md)
 
-PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39’s on ARM64 Android devices with Vulkan. The APK includes a pinned Eden core with PJDV’s launcher, input handling and game-specific settings. The minimum Android version is 9 (API 28).
+PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39’s. The standalone APK includes the [Eden v0.2.1 core](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b), a Maxwell shader translator and a Vulkan renderer.
+
+## Device requirements
+
+- **Device performance must exceed that of the Snapdragon 8 Gen 2.** The Snapdragon 8 Gen 2 itself and devices with equivalent or lower performance are outside the supported range.
+- Android 9 (API 28) or later, ARM64 and Vulkan.
+- **Huawei devices require 卓易通.** We have not tested on Huawei devices and cannot guarantee that the app will install or run.
+
+## Android 0.1.0-preview9-bench1
+
+**If you already use preview9, choose the APK ending in `sidecar.apk`.** The new signing certificate differs from the published preview9 certificate. Keep your existing app and saves, open PJDV M39 Bench and select your own game files again. Neither APK includes the XCI or keys.
+
+Open **Ghost Rule · Benchmark** in the display settings and choose 720p or 1080p. Select Ghost Rule, EXTREME rhythm gameplay and the default outfit. At the last confirmation screen choose **⋯ → Arm benchmark** and press A. The run uses isolated AutoPlay with mods disabled, targets 60 FPS and measures seconds 24–214 after confirmation.
+
+- Inspect presented FPS, P95/P99 frame intervals, frames over 50 ms, battery temperature and game process RSS in the app. Export JSON or use ADB when presentation timestamps are unavailable.
+- The [read-only ADB tool](tools/benchmark) groups runs by render profile and timing source. Fold7 cover and inner displays are recorded separately. Reports show the render target, Surface buffer, game viewport and display mode pixels.
+- Builds and synthetic tests have passed. Matched runs on the Xiaomi 15 Ultra, Fold7 and Redmi Pad Mini are pending. Demo charts use synthetic data.
 
 ## Android 0.1.0-preview9
 
@@ -22,7 +38,7 @@ See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for resul
 
 ## Install and play
 
-1. Install the ARM64 preview APK. It uses an Android debug certificate. For an existing installation with the same signer, install over it to retain app data.
+1. Choose `PJDV-M39-preview9-bench1-sidecar.apk` to keep the published app. For a fresh install or an existing local build with a matching signer, you can use `PJDV-M39-preview9-bench1-integrated.apk` with the original package ID. Choose one APK. Both have the same features.
 2. In the launcher, open the game files screen and select your own Japanese MEGA39’s XCI and `prod.keys` through the Android file picker. Keep the XCI available at its selected location.
 3. Choose native resolution, 720p or 1080p, and a 30 or 60 FPS target. 1080p/60 is experimental. Open the controller editor to move and resize individual controls. During play, the on-screen menu toggles the controller and performance overlay independently.
 4. The Mod manager accepts compatible ZIP files and unpacked folders. It detects conflicts and reports packages that require PC-to-Switch conversion. AutoPlay for the verified Japanese 1.0.9 build uses an isolated save. Google Sans with Noto CJK fallback can supply glyphs for lyrics, song titles and costume names.
@@ -31,4 +47,4 @@ See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for resul
 
 On a Xiaomi 15 Ultra, preview6 completed Ghost Rule EXTREME with 715 COOLs and a PERFECT result. Screen presentation averaged 59.87 FPS across roughly 210 seconds at handheld 1× with 720p output. Preview7 passed six-mode settings and persistence checks on the foldable emulator and the native configuration checks on the Xiaomi. [Validation and build handoff](GEMINI_HANDOFF.md)
 
-Use JDK 17 or 21, SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 and CMake 3.22.1. Set `ANDROID_HOME` and point `PJDV_DEP_WORK` at a dedicated path without spaces. Follow the commands in the [source build section](README.md#从源码构建). The native build checks the Eden revision and stages the ARM64 library before Gradle assembles the APK. The Eden, Unicorn, LZ4 and font notices are available in the [source tree](app/src/main/assets/licenses).
+Use JDK 17 or 21, SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 and CMake 3.22.1. Set `ANDROID_HOME` and point `PJDV_DEP_WORK` at a dedicated path without spaces. Follow the commands in the [source build section](README.md#从源码构建). Add `-PbenchSidecar=true` to the Gradle command for a side-by-side build. The native build checks the Eden revision and stages the ARM64 library before Gradle assembles the APK. The Eden, Unicorn, LZ4 and font notices are available in the [source tree](app/src/main/assets/licenses).

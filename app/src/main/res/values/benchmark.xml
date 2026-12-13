@@ -1,0 +1,14 @@
+<resources>
+    <string name="bench_title">Ghost Rule · Benchmark</string>
+    <string name="bench_guide">Isolated AutoPlay · no Mods · 1080p output. Select Ghost Rule, EXTREME rhythm game and default Miku. At the final start prompt choose ⋯ → Arm, then press A. Stay on this display. Measures 24–214 s and saves timing, battery and RAM locally.</string>
+    <string name="bench_arm">Arm benchmark</string>
+    <string name="bench_cancel">Cancel benchmark</string>
+    <string name="bench_result">Benchmark results</string>
+    <string name="bench_next">Next A starts timing</string>
+    <string name="bench_failed">Interrupted or unavailable. Check the game and display.</string>
+    <string name="bench_done">Sampling finished · ⋯ for results</string>
+    <string name="bench_no_frames">No reliable presentation data. Use ADB SurfaceFlinger.</string>
+    <string name="bench_save">Export JSON</string>
+    <string name="bench_io">Cannot save report</string>
+    <string name="bench_saved">Report saved</string>
+</resources>

@@ -42,7 +42,8 @@ patch(renderer, "    Frame* frame = present_manager.GetRenderFrame();", """    /
         return;
     }
     Frame* frame = present_manager.GetRenderFrame();""")
-patch(swap, "switch (const VkResult result = present_queue.Present(present_info)) {", """const VkResult result = present_queue.Present(present_info);
+if "PjdvDisplay::presents.fetch_add(" not in (source / "src" / swap).read_text():
+    patch(swap, "switch (const VkResult result = present_queue.Present(present_info)) {", """const VkResult result = present_queue.Present(present_info);
     if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR)
         PjdvDisplay::presents.fetch_add(1, std::memory_order_relaxed);
     switch (result) {""")
@@ -95,3 +96,77 @@ patch(layer, '''    layers.emplace_back(std::move(extracted));''', '''#ifdef __A
     }
 #endif
     layers.emplace_back(std::move(extracted));''')
+
+# Optional device-side actual presentation feedback. Ordinary gameplay does not
+# add a present-time structure or query the driver's timing history.
+copy("pjdv_timing.h", "common")
+device = "video_core/vulkan_common/vulkan_device.cpp"
+for path in (device, native, swap):
+    target = source / "src" / path
+    code = target.read_text()
+    include = '#include "common/pjdv_timing.h"\n'
+    if include not in code:
+        target.write_text(code.replace("#include ", include + "#include ", 1))
+
+patch(device, "    logical = vk::Device::Create(physical, queue_cis,", """    const bool pjdvTimingAvailable =
+        surface != VK_NULL_HANDLE && supported_extensions.contains(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
+    if (pjdvTimingAvailable) loaded_extensions.insert(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
+    PjdvTiming::enabledDevice.store(pjdvTimingAvailable);
+    logical = vk::Device::Create(physical, queue_cis,""")
+
+patch(swap, """    const VkPresentInfoKHR present_info{
+        .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+        .pNext = nullptr,""", """    const unsigned capture = PjdvTiming::active.load();
+    PFN_vkGetPastPresentationTimingGOOGLE timing = nullptr;
+    static thread_local uint32_t next_id = 0;
+    VkPresentTimeGOOGLE requested{};
+    VkPresentTimesInfoGOOGLE timing_info{};
+    if (capture && PjdvTiming::enabledDevice.load()) {
+        timing = reinterpret_cast<PFN_vkGetPastPresentationTimingGOOGLE>(
+            device.GetDispatchLoader().vkGetDeviceProcAddr(*device.GetLogical(),
+                                                            "vkGetPastPresentationTimingGOOGLE"));
+        requested.presentID = ++next_id;
+        // Leave desiredPresentTime at zero to preserve normal frame pacing.
+        timing_info.sType = VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE;
+        timing_info.swapchainCount = 1;
+        timing_info.pTimes = &requested;
+    }
+    const VkPresentInfoKHR present_info{
+        .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+        .pNext = timing ? &timing_info : nullptr,""")
+
+patch(swap, """    switch (result) {
+    case VK_SUCCESS:
+        break;
+    case VK_SUBOPTIMAL_KHR:
+        LOG_DEBUG(Render_Vulkan, "Suboptimal swapchain");""", """    if (timing && (next_id % 2 == 0)) {
+        VkPastPresentationTimingGOOGLE history[32]{};
+        uint32_t count = 32;
+        const auto status = timing(*device.GetLogical(), *swapchain, &count, history);
+        if (status != VK_SUCCESS) {
+            PjdvTiming::append(capture, 0); // partial or invalid history
+        } else {
+            for (uint32_t i = 0; i < count; ++i) {
+                if (history[i].actualPresentTime)
+                    PjdvTiming::append(capture, history[i].actualPresentTime);
+            }
+        }
+    }
+    switch (result) {
+    case VK_SUCCESS:
+        break;
+    case VK_SUBOPTIMAL_KHR:
+        LOG_DEBUG(Render_Vulkan, "Suboptimal swapchain");""")
+
+patch(native, "JNIEXPORT void JNICALL Java_org_pjdv_android_GameDisplayBackend_refreshWindowSize(",
+      """JNIEXPORT void JNICALL Java_org_pjdv_android_GameDisplayBackend_beginTiming(JNIEnv*, jclass) {
+    PjdvTiming::begin();
+}
+JNIEXPORT jlongArray JNICALL Java_org_pjdv_android_GameDisplayBackend_endTiming(JNIEnv* env, jclass) {
+    const auto data = PjdvTiming::finish();
+    const auto size = static_cast<jsize>(data.size());
+    jlongArray result = env->NewLongArray(size);
+    if (size && result) env->SetLongArrayRegion(result, 0, size, data.data());
+    return result;
+}
+JNIEXPORT void JNICALL Java_org_pjdv_android_GameDisplayBackend_refreshWindowSize(""")

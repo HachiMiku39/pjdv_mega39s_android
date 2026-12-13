@@ -1,0 +1,14 @@
+<resources>
+    <string name="bench_title">ゴーストルール・ベンチマーク</string>
+    <string name="bench_guide">一時 AutoPlay・Mod なし・1080p 出力。ゴーストルールの EXTREME 演奏と標準ミクを選択。開始直前に ⋯ → 計測準備、次に A を押してください。画面を切り替えず、24～214 秒のフレーム時間・電池・メモリを端末に保存します。</string>
+    <string name="bench_arm">計測準備</string>
+    <string name="bench_cancel">計測中止</string>
+    <string name="bench_result">計測結果</string>
+    <string name="bench_next">次の A で計測開始</string>
+    <string name="bench_failed">計測できません。ゲームと画面を確認してください。</string>
+    <string name="bench_done">計測終了・⋯ で結果を確認</string>
+    <string name="bench_no_frames">表示時刻を取得できません。ADB で SurfaceFlinger を使用してください。</string>
+    <string name="bench_save">JSON 出力</string>
+    <string name="bench_io">保存できませんでした</string>
+    <string name="bench_saved">保存しました</string>
+</resources>

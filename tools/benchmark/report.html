@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PJDV · Ghost Rule / Android</title>
+<style>
+:root{color-scheme:dark;--fg:#f1f6f7;--mute:#9dacbe;--line:#304255;--accent:#67e3cc}
+*{box-sizing:border-box}body{margin:0;background:#0c131e;color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1450px;margin:auto;padding:26px clamp(14px,4vw,58px)}header,.row,nav,.tabs,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row,nav{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:0 0 18px}b.logo{letter-spacing:2px}i{font-style:normal;color:var(--accent)}small,p,.hint{color:var(--mute)}small{display:block;font-size:12px}
+#source{border-radius:6px;padding:6px 12px;color:#70edd4;background:#173634;font-weight:600}
+#source.warn{color:#ffce79;background:#432e22}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1px;margin:20px 0 0}h2{font-weight:550;font-size:17px;margin:0}.desc{margin:4px 0 18px}
+select,button{font:inherit;border-radius:8px;color:inherit;background:#192638;border:1px solid var(--line);padding:8px 14px;cursor:pointer;max-width:100%}
+button[aria-pressed=true]{background:#214644;border-color:#54cdb4;color:#82f2d7}button:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+section{margin:18px 0;border:1px solid #243448;border-radius:15px;background:#121d2b;padding:20px}
+.tabs{gap:6px}.tabs button{font-size:13px;padding:6px 11px}.legend{padding-top:12px;gap:12px 22px}label{cursor:pointer}input{accent-color:var(--c);vertical-align:middle;margin:0 6px 2px 0}
+#plot{position:relative}svg{display:block;width:100%;height:280px;overflow:visible;touch-action:pan-y}
+svg text{font:12px system-ui;fill:#aabbd0}#tip{min-width:190px;position:absolute;top:12px;background:#0c131ef5;pointer-events:none;border-radius:9px;border:1px solid #42536a;padding:10px 14px;box-shadow:0 5px 14px #0003}
+.scroller{overflow:auto;margin:8px -6px 0}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:12px 10px;text-align:right;border-bottom:1px solid #253449}
+th{color:#acbcd0;font-weight:400;font-size:12px}td:first-child,th:first-child{text-align:left}td strong{font-size:16px;font-weight:580}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+#issues{color:#ffce79;margin:10px 0}details{color:#abbbcc;line-height:1.85;margin-bottom:12px}summary{cursor:pointer}footer{color:#8296aa;letter-spacing:.5px;font-size:12px}
+@media(max-width:650px){section{padding:12px}svg{height:235px}.tabs button{padding:6px 8px}header{gap:7px}.legend{font-size:12px}}
+</style></head>
+<body><main>
+<header><b class="logo"><i>◩</i> PJDV M39　/　ANDROID</b><span id="source"></span></header>
+<nav><div><h1>ゴーストルール <i> / </i> Ghost Rule</h1>
+<p class="desc">EXTREME 演奏　·　AutoPlay　·　默认服装　·　无 Mod　·　60 FPS 目标　·　24–214 s</p></div>
+<select id="group" aria-label="质量、采集来源与供电分组"></select></nav>
+<section>
+<div class="row"><h2>演奏时序 <small id="unit"></small></h2><div class="tabs" id="tabs"></div></div>
+<div class="legend" id="legend"></div>
+<div id="plot"><svg role="img" aria-label="按秒显示采样值，可用方向键查看" tabindex="0" id="chart"></svg><div hidden id="tip"></div></div>
+<div class="hint">勾选设备以隐藏或显示曲线。触摸、移动指针或使用方向键查看每一秒。断线表示该秒缺少读数。</div>
+</section>
+<section><div class="row"><h2>呈现与资源</h2><span class="hint" id="count"></span></div><div id="issues"></div>
+<div class="scroller"><table><thead><tr><th>设备 / 屏幕</th><th>实际 FPS</th><th>帧数</th><th>P95 ms</th><th>P99 ms</th><th>&gt;50 ms</th><th>最长 ms</th><th>电池 °C · 首 → 末 / 峰</th><th>RSS MiB · 均 / 峰</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section><h2>从渲染配置到屏幕</h2>
+<div class="scroller"><table><thead><tr><th>Android 型号</th><th>渲染目标</th><th>Surface 缓冲</th><th>游戏视口</th><th>屏幕模式像素</th><th>电池 / RSS 样本</th></tr></thead><tbody id="sizes"></tbody></table></div></section>
+<details open><summary>如何解读</summary>
+<p>只对照同一组。选曲、服装和演奏进度由操作员确认。切换画质、供电状态或数据来源会分组。渲染目标表示手持或主机配置，无法证明所有 3D 通道的内部尺寸。</p>
+<p>图中 FPS 是每秒呈现次数。汇总 FPS 用相邻时间戳数除以首末间隔。P95 / P99 取相邻帧间隔的最近秩。长帧严格大于 50 ms。电池温度不代表芯片温度，RSS 仅属于游戏进程。采集不完整的记录不计算帧率。</p></details>
+<footer>PJDV M39 · preview9 bench1　 /　离线报告 · 190 s</footer>
+</main>
+<script>
+"use strict";
+const data=/*RUN_DATA*/[];
+const el=id=>document.getElementById(id), fmt=(v,n=2)=>v==null?"—":v.toFixed(n);
+const colors=["#5ee4c7","#faad72","#a3a3ff","#fb83b6","#ade374","#8fcdf7"];
+const modes=["","呈现 FPS","最慢帧","电池温度","内存 RSS","长帧"];
+const unit=["","帧 / 秒","ms","°C","MiB","次 / 秒"];
+const panel={single:"直屏",cover:"外屏",inner:"内屏"}, power={mixed:"供电变化",plugged:"接电",battery:"电池",unknown:"供电未知"};
+const src={synthetic:"合成数据 · 非真机成绩",vulkan:"Vulkan · actualPresentTime",surfaceflinger:"SurfaceFlinger · actualPresent"};
+const groups=new Map(), group=el("group"), svg=el("chart");
+data.forEach((r,i)=>{
+  let key=src[r.source]+"  ·  "+r.render_px[1]+"p  ·  "+power[r.power];
+  if(!groups.has(key)){groups.set(key,[]);group.add(new Option(key,key))}
+  r.name=r.label+" · "+panel[r.panel]+" #"+(i+1);
+  r.color=colors[groups.get(key).length%colors.length];
+  groups.get(key).push(r);
+});
+let runs=[],metric=1,at=0,width=0,chartX=0;
+function add(parent,tag,text,cls){
+  const n=document.createElement(tag); n.textContent=text;
+  if(cls)n.className=cls;parent.append(n);return n;
+}
+function lineId(row,r,name){
+  const cell=add(row,"td","");add(cell,"span","","dot").style.background=r.color;
+  add(cell,"b",name);return cell;
+}
+function refresh(){
+  runs=groups.get(group.value)||[];
+  el("source").textContent=runs.length?src[runs[0].source]:"未加载记录";
+  el("source").classList.toggle("warn",runs.some(r=>r.synthetic));
+  ["legend","rows","issues","sizes"].forEach(id=>el(id).replaceChildren());
+  el("count").textContent=runs.filter(r=>!r.problems.length).length+" / "+runs.length+" 组呈现记录完整";
+  runs.forEach(r=>{
+    r.show=true;
+    const l=add(el("legend"),"label",""),box=add(l,"input","");
+    l.style.setProperty("--c",r.color);box.type="checkbox";box.checked=true;add(l,"span","","dot").style.background=r.color;l.append(r.name);
+    box.onchange=()=>{r.show=box.checked;draw()};
+    if(r.problems.length)add(el("issues"),"div",r.name+" · 无效采样 · "+r.problems.join(", "));
+    const tr=add(el("rows"),"tr","");lineId(tr,r,r.name);
+    add(add(tr,"td",""),"strong",fmt(r.fps));
+    let b=r.battery_c,m=r.rss_mib;
+    [r.frames,fmt(r.p95),fmt(r.p99),r.over50??"—",fmt(r.maximum),
+     b.count?fmt(b.first,1)+" → "+fmt(b.last,1)+" / "+fmt(b.peak,1):"—",
+     m.count?fmt(m.mean,0)+" / "+fmt(m.peak,0):"—"].forEach(x=>add(tr,"td",x));
+    let sr=add(el("sizes"),"tr","");lineId(sr,r,r.model+" · "+panel[r.panel]);
+    [r.render_px,r.surface_px,r.viewport_px,r.display_px].forEach(d=>add(sr,"td",d.join(" × ")));
+    add(sr,"td",(b.count||0)+" / "+(m.count||0));
+  });
+  draw();
+}
+function shape(tag,attr,text){
+  const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  Object.entries(attr).forEach(([k,v])=>n.setAttribute(k,v));if(text!=null)n.textContent=text;svg.append(n);return n;
+}
+function draw(){
+  el("tip").hidden=true;chartX=null;svg.replaceChildren();
+  [...el("tabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",i+1===metric));
+  el("unit").textContent=unit[metric];
+  let visible=runs.filter(r=>r.show),vals=visible.flatMap(r=>r.series.map(a=>a[metric])).filter(v=>v!=null);
+  width=svg.clientWidth;let h=svg.clientHeight,L=50,R=width-18,T=22,B=h-30;
+  if(!vals.length){shape("text",{x:L,y:h/2},"没有可显示的样本");return}
+  const mn=vals.reduce((a,b)=>Math.min(a,b)),mx=vals.reduce((a,b)=>Math.max(a,b));
+  let lo=Math.max(0,Math.floor(mn-1)),hi=Math.ceil(mx+1);
+  if(metric===1){lo=Math.min(50,lo);hi=Math.max(61,hi)}
+  if(metric===2||metric===5)lo=0;
+  if(metric===5)hi=Math.max(4,Math.ceil(mx/4)*4);
+  const x=i=>L+(R-L)*i/189,y=v=>T+(B-T)*(hi-v)/(hi-lo);
+  for(let i=0;i<=4;i++){
+    let v=lo+(hi-lo)*i/4;
+    shape("line",{x1:L,x2:R,y1:y(v),y2:y(v),stroke:"#2a3b4e"});
+    shape("text",{x:L-9,y:y(v)+4,"text-anchor":"end"},fmt(v,hi-lo<10&&metric!==5?1:0));
+  }
+  for(const i of (width>600?[0,30,60,90,120,150,189]:[0,60,120,189]))
+    shape("text",{x:x(i),y:B+21,"text-anchor":"middle"},(24+i)+"s");
+  const ref=metric===1?60:metric===2?50:null;
+  if(ref!=null&&lo<=ref&&ref<=hi)shape("line",{x1:L,x2:R,y1:y(ref),y2:y(ref),stroke:"#8e9bb3","stroke-dasharray":"4 5"});
+  visible.forEach(r=>{
+    let d="",move=true;
+    r.series.forEach((a,i)=>{let v=a[metric];if(v==null){move=true;return}
+      d+=(move?"M":"L")+x(i).toFixed(1)+" "+y(v).toFixed(1);move=false;});
+    shape("path",{d,stroke:r.color,"stroke-width":1.8,fill:"none","stroke-linejoin":"round",opacity:.92});
+  });
+  chartX=shape("line",{x1:L,x2:L,y1:T,y2:B,stroke:"#fafcff",opacity:0});
+}
+function focusAt(i){
+  if(!chartX||!chartX.isConnected)return;
+  at=Math.min(189,Math.max(0,i));const x=50+(width-68)*at/189;
+  chartX.setAttribute("opacity",.6);["x1","x2"].forEach(k=>chartX.setAttribute(k,x));
+  const tip=el("tip");tip.hidden=false;tip.replaceChildren();
+  add(tip,"b",(24+at)+"–"+(25+at)+" s · "+modes[metric]);
+  runs.filter(r=>r.show).forEach(r=>add(tip,"div",r.name+"　"+fmt(r.series[at][metric],metric===1||metric===5?0:1)).style.color=r.color);
+  tip.style.left=Math.max(0,Math.min(width-tip.offsetWidth,x>width/2?x-tip.offsetWidth-10:x+10))+"px";
+}
+svg.onpointermove=svg.onpointerdown=e=>focusAt(Math.round(189*(e.clientX-svg.getBoundingClientRect().left-50)/(width-68)));
+svg.onpointerleave=()=>{el("tip").hidden=true;if(chartX)chartX.setAttribute("opacity",0)};
+svg.onkeydown=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();focusAt(at+(e.key==="ArrowLeft"?-1:1))}};
+modes.slice(1).forEach((name,i)=>{add(el("tabs"),"button",name).onclick=()=>{metric=i+1;draw()}});
+group.onchange=refresh;window.addEventListener("resize",draw);refresh();
+</script></body></html>
