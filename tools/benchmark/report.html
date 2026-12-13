@@ -33,14 +33,14 @@ th{color:#acbcd0;font-weight:400;font-size:12px}td:first-child,th:first-child{te
 <div class="hint">勾选设备以隐藏或显示曲线。触摸、移动指针或使用方向键查看每一秒。断线表示该秒缺少读数。</div>
 </section>
 <section><div class="row"><h2>呈现与资源</h2><span class="hint" id="count"></span></div><div id="issues"></div>
-<div class="scroller"><table><thead><tr><th>设备 / 屏幕</th><th>实际 FPS</th><th>帧数</th><th>P95 ms</th><th>P99 ms</th><th>&gt;50 ms</th><th>最长 ms</th><th>电池 °C · 首 → 末 / 峰</th><th>RSS MiB · 均 / 峰</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroller"><table><thead><tr><th>设备 / 屏幕</th><th>实际 FPS</th><th>建议档位</th><th>最慢 5 秒</th><th>帧数</th><th>P95 ms</th><th>P99 ms</th><th>&gt;50 ms</th><th>最长 ms</th><th>电池 °C · 首 → 末 / 峰</th><th>RSS MiB · 均 / 峰</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <section><h2>从渲染配置到屏幕</h2>
 <div class="scroller"><table><thead><tr><th>Android 型号</th><th>渲染目标</th><th>Surface 缓冲</th><th>游戏视口</th><th>屏幕模式像素</th><th>电池 / RSS 样本</th></tr></thead><tbody id="sizes"></tbody></table></div></section>
 <details open><summary>如何解读</summary>
 <p>只对照同一组。选曲、服装和演奏进度由操作员确认。切换画质、供电状态或数据来源会分组。渲染目标表示手持或主机配置，无法证明所有 3D 通道的内部尺寸。</p>
 <p>图中 FPS 是每秒呈现次数。汇总 FPS 用相邻时间戳数除以首末间隔。P95 / P99 取相邻帧间隔的最近秩。长帧严格大于 50 ms。电池温度不代表芯片温度，RSS 仅属于游戏进程。采集不完整的记录不计算帧率。</p></details>
-<footer>PJDV M39 · preview9 bench1　 /　离线报告 · 190 s</footer>
+<footer>PJDV M39 · preview10　 /　离线报告 · 190 s</footer>
 </main>
 <script>
 "use strict";
@@ -53,7 +53,7 @@ const panel={single:"直屏",cover:"外屏",inner:"内屏"}, power={mixed:"供�
 const src={synthetic:"合成数据 · 非真机成绩",vulkan:"Vulkan · actualPresentTime",surfaceflinger:"SurfaceFlinger · actualPresent"};
 const groups=new Map(), group=el("group"), svg=el("chart");
 data.forEach((r,i)=>{
-  let key=src[r.source]+"  ·  "+r.render_px[1]+"p  ·  "+power[r.power];
+  let key=src[r.source]+" · "+r.app+" · "+r.render_px[1]+"p  ·  "+power[r.power];
   if(!groups.has(key)){groups.set(key,[]);group.add(new Option(key,key))}
   r.name=r.label+" · "+panel[r.panel]+" #"+(i+1);
   r.color=colors[groups.get(key).length%colors.length];
@@ -82,6 +82,10 @@ function refresh(){
     if(r.problems.length)add(el("issues"),"div",r.name+" · 无效采样 · "+r.problems.join(", "));
     const tr=add(el("rows"),"tr","");lineId(tr,r,r.name);
     add(add(tr,"td",""),"strong",fmt(r.fps));
+    const pick=r.assessment?.suggestion;
+    const tier=add(tr,"td",pick?(pick.height?pick.height+"p":"原分辨率")+" / "+pick.fps+" FPS":"—");
+    if(pick)add(tier,"small",pick.verified?"本档达标":"换档后待验证");
+    add(tr,"td",fmt(r.assessment?.worst_5s,1));
     let b=r.battery_c,m=r.rss_mib;
     [r.frames,fmt(r.p95),fmt(r.p99),r.over50??"—",fmt(r.maximum),
      b.count?fmt(b.first,1)+" → "+fmt(b.last,1)+" / "+fmt(b.peak,1):"—",

@@ -206,15 +206,7 @@ internal fun GameFilesScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        BrandMark(Modifier.size(26.dp), ink = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                }
+                BrandMark(Modifier.size(44.dp))
                 Column {
                     Text(
                         stringResource(R.string.app_name),
@@ -301,6 +293,27 @@ internal fun GameFilesScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
+                }
+
+                FilledTonalButton(
+                    enabled = readyToPlay,
+                    modifier = Modifier.fillMaxWidth().testTag("pjdv_benchmark"),
+                    onClick = { model.current?.let { game ->
+                        android.app.AlertDialog.Builder(context)
+                            .setTitle(R.string.bench_title)
+                            .setMessage(context.getString(R.string.bench_guide) + "\n\n" + context.getString(R.string.bench_hardware))
+                            .setPositiveButton("720p · 60") { _, _ ->
+                                EdenGameActivity.startBenchmark(context, game.uri, 720)
+                            }
+                            .setNeutralButton("1080p · 60") { _, _ ->
+                                EdenGameActivity.startBenchmark(context, game.uri, 1080)
+                            }
+                            .setNegativeButton(android.R.string.cancel, null).show()
+                    } }
+                ) { Text(stringResource(R.string.bench_title)) }
+                LastBenchmark(renderMode) { selected ->
+                    selected.save(settings)
+                    renderMode = selected
                 }
 
                 // Readiness indicators
@@ -399,21 +412,6 @@ internal fun GameFilesScreen(
                 mode.save(settings)
                 renderMode = mode
             }
-            FilledTonalButton(
-                enabled = readyToPlay,
-                modifier = Modifier.fillMaxWidth().testTag("pjdv_benchmark"),
-                onClick = { model.current?.let { game ->
-                    android.app.AlertDialog.Builder(context)
-                        .setTitle(R.string.bench_title).setMessage(R.string.bench_guide)
-                        .setPositiveButton("720p · 60") { _, _ ->
-                            EdenGameActivity.startBenchmark(context, game.uri, 720)
-                        }
-                        .setNeutralButton("1080p · 60") { _, _ ->
-                            EdenGameActivity.startBenchmark(context, game.uri, 1080)
-                        }
-                        .setNegativeButton(android.R.string.cancel, null).show()
-                } }
-            ) { Text(stringResource(R.string.bench_title)) }
         }
 
         // Controls & Haptics Card

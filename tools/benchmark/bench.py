@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PJDV M39 preview9 bench1. Standard library only. No device-side commands that write."""
+"""PJDV M39 preview10. Standard library only. No device-side commands that write."""
 import argparse
 import json
 import math
@@ -109,7 +109,7 @@ def check_profile(raw):
         require(ratio < 1.6, "inner display aspect mismatch")
     if raw["panel"] == "cover":
         require(ratio >= 2, "cover display aspect mismatch")
-    require(raw.get("app") == "0.1.0-preview9-bench1", "wrong APK build")
+    require(raw.get("app") in ("0.1.0-preview10", "0.1.0-preview9-bench1"), "wrong APK build")
 
 
 def device_match(meta, label, panel, height):
@@ -165,11 +165,41 @@ def clean_run(raw):
     return meta
 
 
+def assess(times, detail, height):
+    """Recompute from the selected source, never reuse an assessment from another clock."""
+    if detail["problems"] or not 10 <= detail["fps"] <= 75 or detail["maximum"] > 2000:
+        return None
+    bins = [0] * 190
+    for t in times:
+        bins[t // NS - 24] += 1
+    worst = min(sum(bins[i:i+5]) for i in range(186)) / 5
+    gaps = [b-a for a,b in zip(times,times[1:])]
+    one = sum(10_461_111 <= g <= 11_761_111 for g in gaps)
+    two = sum(21_572_222 <= g <= 22_872_222 for g in gaps)
+    alt = (one+two)*100 >= len(gaps)*95 and min(one,two)*100 >= len(gaps)*35
+    fps = detail["fps"]
+    stable = (fps >= 58.5 and worst >= 54 and detail["over50"] <= 9 and detail["p99"] <= 33.4
+              and detail["p95"] <= (22.88 if alt else 18))
+    if stable:
+        target = (height,60)
+    elif fps < 32 or worst < 26:
+        target = (0,30)
+    elif height == 1080 and fps >= 48 and worst >= 40:
+        target = (720,60)
+    elif height == 720 and fps >= 52 and worst >= 45:
+        target = (0,60)
+    else:
+        target = (720,30)
+    return dict(tested=height,measured=fps,worst_5s=worst,
+                suggestion=dict(height=target[0],fps=target[1],verified=stable))
+
+
 def summarize(raw):
     r = clean_run(raw)
     times = r.pop("times_ns")
     detail = stats(times, r.pop("problems"))
     r.update(detail)
+    r["assessment"] = assess(times, detail, r["render_px"][1])
     points = r.pop("telemetry")
     for key in ("battery_c", "rss_mib"):
         values = [p[key] for p in points if p[key] is not None]
@@ -225,7 +255,7 @@ class ADB:
 
 def capture(adb, label, panel, height, wait):
     require((label == "fold7") == (panel != "single"), "choose cover/inner only for Fold7")
-    print("Waiting for ⋯ → Arm and final A in PJDV bench1 …", flush=True)
+    print("Waiting for ⋯ → Arm and final A in PJDV …", flush=True)
     deadline = time.monotonic() + wait
     while time.monotonic() < deadline:
         try:
@@ -289,7 +319,7 @@ def synthetic(i, height=720):
     telemetry = [dict(s=s+.08, battery_c=round(29 + i + (s-24)/46 + rng.random()*.2, 1),
                       rss_mib=round(2010+i*70+45*math.sin(s/20)+rng.random()*14),
                       plugged=False) for s in range(24,214)]
-    return dict(PROFILE, app="0.1.0-preview9-bench1", model=("SM-F966" if label == "fold7" else "")+"DEMO",
+    return dict(PROFILE, app="0.1.0-preview10", model=("SM-F966" if label == "fold7" else "")+"DEMO",
                 device=label, panel=panel, source="synthetic", synthetic=True, problems=[],
                 render_px=[height*16//9,height], filter="catmull-rom" if height == 720 else "bilinear",
                 display_px=[[2880, 1440], [2520,1080], [2160,1968], [3000,1880]][i],
@@ -310,7 +340,7 @@ def main(argv=None):
     grab = actions.add_parser("capture", help="observe one manually started in-app benchmark")
     grab.add_argument("-s", "--serial", required=True)
     grab.add_argument("--adb", default="adb")
-    grab.add_argument("--package", choices=PACKAGES, default=PACKAGES[0])
+    grab.add_argument("--package", choices=PACKAGES, default="org.pjdv.android")
     grab.add_argument("--device", choices=LABELS, required=True)
     grab.add_argument("--panel", choices=PANELS, required=True)
     grab.add_argument("--height", type=int, choices=[720,1080], default=720)

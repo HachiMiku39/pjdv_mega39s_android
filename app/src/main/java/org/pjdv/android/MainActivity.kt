@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -306,18 +307,12 @@ private fun PreviewApp(session: PreviewSession, guest: GuestLaunchModel, request
 }
 
 @Composable
-internal fun BrandMark(modifier: Modifier, ink: Color = MaterialTheme.colorScheme.primary) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        repeat(3) { i ->
-            val x = (0.02f + i * 0.28f) * w
-            drawPath(Path().apply {
-                moveTo(x, h * 0.74f); lineTo(x + w * 0.23f, h * 0.25f)
-                lineTo(x + w * 0.37f, h * 0.25f); lineTo(x + w * 0.14f, h * 0.74f); close()
-            }, ink)
-        }
-    }
+internal fun BrandMark(modifier: Modifier) {
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(R.drawable.pjdv_icon),
+        contentDescription = null,
+        modifier = modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(23))
+    )
 }
 
 @Composable

@@ -149,7 +149,7 @@ internal fun Viewport(session: PreviewSession, modifier: Modifier = Modifier, gu
             if (!guest && !session.everStarted) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BrandMark(Modifier.size(52.dp), Color(0xff93e8d2))
+                    BrandMark(Modifier.size(52.dp))
                     Text(stringResource(R.string.clock_note), style = MaterialTheme.typography.labelMedium,
                         color = Color(0xffc1d5cd))
                 }

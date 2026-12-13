@@ -1,8 +1,8 @@
 # PJDV M39 Android 开发交接
 
-**当前预发布版为 `v0.1.0-preview9-bench1`，versionCode 9。** 集成版包名为 `org.pjdv.android`，并排版为 `org.pjdv.android.bench`。公开 preview9 的签名与 bench1 不同，已有用户应安装并排版。 Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
+**当前预发布版为 `v0.1.0-preview10`，versionCode 10。** 集成版包名为 `org.pjdv.android`，并排版为 `org.pjdv.android.bench`。公开 preview9 的签名与本版不同，已有用户应安装并排版。preview9-bench1 用户可升级对应包名。 Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
 
-bench1 的[性能测试](docs/ANDROID-BENCHMARK.md)保持 1920×1080 呈现缓冲区，支持 720p 和 1080p 两种渲染配置。仅支持性能高于骁龙 8 Gen 2 的设备。华为设备需要使用卓易通，未经测试，不保证运行。
+preview10 启动页集成[性能测试](docs/ANDROID-BENCHMARK.md)保持 1920×1080 呈现缓冲区，支持 720p 和 1080p 两种渲染配置。启动页显示最近一轮的建议档位，Fold7 内外屏独立记录，用户主动应用后才更新设置。骁龙 8 Gen 2 或同等芯片仅为建议最低配置。华为设备需要使用卓易通，未经测试，不保证运行。
 
 preview9 的 720p 按游戏视口选取呈现缓冲区。保留场景档位、Vulkan 输出尺寸、屏幕呈现帧率三个独立指标。[Fold7 外屏实测](docs/FOLD7-PREVIEW9.md)
 
@@ -27,6 +27,7 @@ preview9 的 720p 按游戏视口选取呈现缓冲区。保留场景档位、Vu
 
 | 版本和环境 | 验证结果 |
 | --- | --- |
+| preview10，构建与合成回归 | 两种 APK 构建通过，Lint 为 0 错误、61 项警告。18 项 Python 测试、Kotlin 档位和计时检查、C++ 计时、JNI 接口及 WebKit 合成图表通过。三机同条件实测待完成。 |
 | bench1，构建与合成回归 | 两种 APK 构建通过，Lint 为 0 错误、58 项警告。通过 15 项 Python 测试、Kotlin 和 C++ 计时检查。三机真机演奏待测。 |
 | preview6，小米 15 Ultra / Adreno 830 | 《ゴーストルール》EXTREME、手持 1×、720p 输出，AutoPlay 正常结算。715 COOL、715 连击、730,510 分。约 210 秒屏幕呈现平均 59.87 FPS，P99 帧间隔 24.99 ms，出现两次超过 50 ms 的长帧。 |
 | preview6，同一真机 | 已适配的《Electric Angel (Arrange Cover)》进入演奏。已核对曲名与首句歌词用到的 Google Sans／Noto CJK 字形。游戏显示的文本语言取决于 Mod 自带的翻译。 |

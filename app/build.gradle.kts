@@ -17,8 +17,8 @@ android {
         testInstrumentationRunner = "org.pjdv.android.qa.MaterialProbeRunner"
         minSdk = 28
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.1.0-preview9-bench1"
+        versionCode = 10
+        versionName = "0.1.0-preview10"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake.arguments += "-DANDROID_STL=c++_static"
     }

@@ -68,6 +68,34 @@ class Timing(unittest.TestCase):
         self.assertNotIn("fps",summary)
         self.assertTrue(all(row[1] is None for row in summary["series"]))
 
+    def test_recommendations(self):
+        for rate, height, expected in [
+            (60,1080,(1080,60,True)),(60,720,(720,60,True)),
+            (55,1080,(720,60,False)),(55,720,(0,60,False)),
+            (40,1080,(720,30,False)),(29,720,(0,30,False))]:
+            times = [b.LEFT + round(n*b.NS/rate) for n in range(190*rate)]
+            pick = b.assess(times, b.stats(times,[]),height)["suggestion"]
+            self.assertEqual((pick["height"],pick["fps"],pick["verified"]),expected)
+        ninety = [b.LEFT + round((i//2*3+i%2)*b.NS/90) for i in range(11400)]
+        self.assertTrue(b.assess(ninety,b.stats(ninety,[]),720)["suggestion"]["verified"])
+
+    def test_reject_invalid_samples_and_stale_suggestions(self):
+        for times in [[], BASELINE[30:], BASELINE[:300]+BASELINE[441:],
+                      [b.LEFT+round(i*b.NS/90) for i in range(190*90)]]:
+            self.assertIsNone(b.assess(times,b.stats(times,[]),720))
+        raw = dict(b.synthetic(0), times_ns=[], assessment={"suggestion":{"verified":True}})
+        self.assertIsNone(b.summarize(raw)["assessment"])
+
+    def test_short_stalls_and_long_frames(self):
+        slow = [t for i,t in enumerate(BASELINE) if i < 11250 or i%2 == 0]
+        jank = [t for i,t in enumerate(BASELINE) if not (1000 <= i <= 10003 and 1<=i%1000<=3)]
+        for times in (slow,jank):
+            detail = b.stats(times,[])
+            self.assertGreater(detail["fps"],59)
+            self.assertFalse(b.assess(times,detail,720)["suggestion"]["verified"])
+        self.assertEqual(b.assess(slow,b.stats(slow,[]),720)["worst_5s"],45)
+        self.assertEqual(b.stats(jank,[])["over50"],10)
+
     def test_missing_temperature_is_not_zero(self):
         r = b.synthetic(1)
         r["telemetry"] = [{"s":30, "rss_mib":1024, "battery_c":None}]

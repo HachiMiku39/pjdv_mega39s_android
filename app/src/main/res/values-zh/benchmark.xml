@@ -11,4 +11,15 @@
     <string name="bench_save">导出 JSON</string>
     <string name="bench_io">报告保存失败</string>
     <string name="bench_saved">报告已保存</string>
+    <string name="bench_recommend">建议档位 · %1$s / %2$s</string>
+    <string name="bench_last">上次跑分</string>
+    <string name="bench_inner">上次跑分 · 内屏</string>
+    <string name="bench_cover">上次跑分 · 外屏</string>
+    <string name="bench_apply">应用建议</string>
+    <string name="bench_in_use">已使用建议档位</string>
+    <string name="bench_stable">本次测试达到了 60 FPS 稳定性目标。</string>
+    <string name="bench_retest">本次帧率不够稳定。建议尝试这个较低档位，实际表现待验证。</string>
+    <string name="bench_rates">平均 %1$.2f FPS · 最慢 5 秒 %2$.1f FPS</string>
+    <string name="bench_insufficient">有效呈现数据不足，暂不推荐档位。保留当前设置。</string>
+    <string name="bench_hardware">建议最低配置为骁龙 8 Gen 2 或同等性能的芯片。较低配置也可以尝试跑分。</string>
 </resources>

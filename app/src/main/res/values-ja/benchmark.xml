@@ -11,4 +11,15 @@
     <string name="bench_save">JSON 出力</string>
     <string name="bench_io">保存できませんでした</string>
     <string name="bench_saved">保存しました</string>
+    <string name="bench_recommend">推奨設定 · %1$s / %2$s</string>
+    <string name="bench_last">前回の計測</string>
+    <string name="bench_inner">前回の計測 · 内側画面</string>
+    <string name="bench_cover">前回の計測 · 外側画面</string>
+    <string name="bench_apply">推奨設定を適用</string>
+    <string name="bench_in_use">適用済み</string>
+    <string name="bench_stable">今回の設定は 60 FPS の安定性基準を満たしました。</string>
+    <string name="bench_retest">動作が不安定でした。推奨する低い設定は未計測です。実際のプレイでご確認ください。</string>
+    <string name="bench_rates">平均 %1$.2f FPS · 最低 5 秒間 %2$.1f FPS</string>
+    <string name="bench_insufficient">表示データが不足しています。推奨設定はありません。現在の設定を維持します。</string>
+    <string name="bench_hardware">推奨最低構成は Snapdragon 8 Gen 2 相当です。下位の端末でも計測を試せます。</string>
 </resources>

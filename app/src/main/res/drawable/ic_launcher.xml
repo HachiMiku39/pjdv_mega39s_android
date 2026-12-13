@@ -1,5 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#123335" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#82F0D5" android:pathData="M16,70L34,32h12l-18,38z M39,70l18,-38h12l-18,38z M62,70l18,-38h12l-18,38z"/>
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108 dp adaptive layer, 72 dp visible region. Keep the original Apple artwork intact. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/white" />
+    <foreground>
+        <inset android:drawable="@drawable/pjdv_icon" android:inset="16%" />
+    </foreground>
+</adaptive-icon>

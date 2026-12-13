@@ -6,19 +6,19 @@ PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用�
 
 ## 设备要求
 
-- **设备性能必须高于骁龙 8 Gen 2（Snapdragon 8 Gen 2）**。骁龙 8 Gen 2 本身及同等或更低性能的设备不在支持范围内。
+- **建议最低配置为骁龙 8 Gen 2（Snapdragon 8 Gen 2）或同等性能的芯片。** 较低配置也可以尝试，应用不会按芯片型号限制启动。
 - Android 9（API 28）或更高版本、ARM64 和 Vulkan。
 - **华为设备需要使用卓易通。** 我们尚未在华为设备上测试，无法保证安装成功或游戏能正常运行。
 
-## Android 0.1.0-preview9-bench1
+## Android 0.1.0-preview10
 
-**已装 preview9 的玩家请选 `sidecar.apk` 结尾的并排版**，在新图标 PJDV M39 Bench 中重新选择自己的游戏文件。本次签名与已发布的 preview9 不同，请保留旧版和原存档。两款 APK 均不包含 XCI 或密钥。
+**跑分已集成到 PJDV M39。** 只需安装一个 APK，手机上就能查看建议分辨率与帧率。桌面与启动页使用和 iOS、macOS 相同的图标原图。
 
-在启动页「显示与性能」打开《ゴーストルール》性能测试，选择 720p 或 1080p，再手动选择 EXTREME 演奏和默认服装。在最后的开始确认页点「⋯ → 准备采集」，按 A 开始。测试采用独立临时 AutoPlay 存档，关闭 Mod，目标 60 FPS，统计确认后第 24 至 214 秒。
+1. 导入游戏后，在「开始游戏」下方点 **《ゴーストルール》性能测试**，选 720p 或 1080p。两档都以 60 FPS 为目标，使用独立临时 AutoPlay 存档，关闭 Mod。
+2. 从游戏菜单选《ゴーストルール》、EXTREME 演奏和默认初音。在最后的开始确认页点「⋯ → 准备采集」，确认后按 A。保持前台，采样第 24 至 214 秒。
+3. 在「⋯ → 查看采集结果」查看建议、平均呈现 FPS、最慢 5 秒、P95/P99、长帧、电池温度和内存。返回启动页也可查看最近一次建议。Fold7 内外屏分别记录。只有点 **应用建议** 才会更改画质设置。
 
-- 游戏内可查看呈现帧率、P95/P99 帧间隔、超过 50 ms 的长帧、电池温度及游戏进程内存，并导出 JSON。驱动不提供可靠呈现时间时，应用会提示使用 ADB 对照。
-- [只读 ADB 工具](tools/benchmark)按渲染档位和数据来源分组，分别记录 Fold7 内外屏。渲染目标、Surface 缓冲区、游戏视口和屏幕像素分别列出。
-- bench1 已完成构建与合成测试，尚未完成小米 15 Ultra、Fold7 和 Redmi Pad Mini 的真机对照。工具包的示例图使用合成数据。
+达到稳定性目标时保留实测档位。降档建议需要另行验证。缺少可靠呈现时间戳时保留原设置，可用[只读 ADB 工具](tools/benchmark)交叉检查。小米 15 Ultra、Fold7 和 Redmi Pad Mini 的同条件实机对比仍待完成。示例图均为合成数据。
 
 ## Android 0.1.0-preview9
 
@@ -49,12 +49,12 @@ Fold7 外屏实测与采样方法见[《ゴーストルール》测试记录](do
 
 ## 安装
 
-1. 选择 `PJDV-M39-preview9-bench1-sidecar.apk` 可与旧版并存。若全新安装或本地已有同签名版，也可用原包名的 `PJDV-M39-preview9-bench1-integrated.apk`。两者功能相同，选一个即可。
-2. 在 Android 文件管理器中打开 APK 安装。使用 ADB 时，连接一台已授权的设备，在下载目录执行下方命令。跑分采集脚本不会代为安装应用。
+1. 全新安装选 `PJDV-M39-Android-0.1.0-preview10-integrated.apk`。已装 preview9-bench1 时，选和当前包名一致的版本。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview10-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
+2. 在 Android 文件管理器中打开 APK 安装。以下 ADB 命令仅适用于集成版。请连接一台已授权的设备，在下载目录执行。跑分采集脚本不会代为安装应用。
 
 ```sh
-adb -d install -r PJDV-M39-preview9-bench1-sidecar.apk
-adb -d shell am start -n org.pjdv.android.bench/org.pjdv.android.MainActivity
+adb -d install -r PJDV-M39-Android-0.1.0-preview10-integrated.apk
+adb -d shell am start -n org.pjdv.android/org.pjdv.android.MainActivity
 ```
 
 ## 从源码构建

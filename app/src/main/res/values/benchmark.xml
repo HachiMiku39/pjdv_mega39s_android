@@ -11,4 +11,15 @@
     <string name="bench_save">Export JSON</string>
     <string name="bench_io">Cannot save report</string>
     <string name="bench_saved">Report saved</string>
+    <string name="bench_recommend">Recommended · %1$s / %2$s</string>
+    <string name="bench_last">Last Ghost Rule run</string>
+    <string name="bench_inner">Last run · inner display</string>
+    <string name="bench_cover">Last run · cover display</string>
+    <string name="bench_apply">Apply recommendation</string>
+    <string name="bench_in_use">Already selected</string>
+    <string name="bench_stable">This profile held 60 FPS within the stability targets.</string>
+    <string name="bench_retest">Frame pacing fell short. Try this lower setting in gameplay. It has not been measured.</string>
+    <string name="bench_rates">Average %1$.2f FPS · Slowest 5 s %2$.1f FPS</string>
+    <string name="bench_insufficient">Insufficient presentation data. No recommendation. Keep the current settings.</string>
+    <string name="bench_hardware">Snapdragon 8 Gen 2 or equivalent is the recommended minimum. Slower devices can also run the test.</string>
 </resources>

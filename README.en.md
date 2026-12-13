@@ -6,19 +6,19 @@ PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39�
 
 ## Device requirements
 
-- **Device performance must exceed that of the Snapdragon 8 Gen 2.** The Snapdragon 8 Gen 2 itself and devices with equivalent or lower performance are outside the supported range.
+- **The recommended minimum is a Snapdragon 8 Gen 2 or equivalent.** You can try slower devices. The app does not block startup based on chipset.
 - Android 9 (API 28) or later, ARM64 and Vulkan.
 - **Huawei devices require 卓易通.** We have not tested on Huawei devices and cannot guarantee that the app will install or run.
 
-## Android 0.1.0-preview9-bench1
+## Android 0.1.0-preview10
 
-**If you already use preview9, choose the APK ending in `sidecar.apk`.** The new signing certificate differs from the published preview9 certificate. Keep your existing app and saves, open PJDV M39 Bench and select your own game files again. Neither APK includes the XCI or keys.
+**Benchmarking is built into PJDV M39.** Install one APK to get resolution and frame rate recommendations on your device. Android now uses the same icon artwork as iOS and macOS.
 
-Open **Ghost Rule · Benchmark** in the display settings and choose 720p or 1080p. Select Ghost Rule, EXTREME rhythm gameplay and the default outfit. At the last confirmation screen choose **⋯ → Arm benchmark** and press A. The run uses isolated AutoPlay with mods disabled, targets 60 FPS and measures seconds 24–214 after confirmation.
+1. After importing your game, tap **Ghost Rule · Benchmark** below the play button. Choose 720p or 1080p. Both runs target 60 FPS with isolated AutoPlay and mods disabled.
+2. Select Ghost Rule, EXTREME rhythm gameplay and the default Miku outfit in the game menu. At the last confirmation screen, select **⋯ → Arm benchmark**, confirm and press A. Stay in the foreground for the sampling window from 24 to 214 seconds.
+3. Open the results from **⋯** for a recommendation, presented FPS, slowest five seconds, P95/P99 intervals, long frames, battery temperature and memory. The launcher keeps the latest recommendation for each Fold7 display. Settings change only when you choose **Apply recommendation**.
 
-- Inspect presented FPS, P95/P99 frame intervals, frames over 50 ms, battery temperature and game process RSS in the app. Export JSON or use ADB when presentation timestamps are unavailable.
-- The [read-only ADB tool](tools/benchmark) groups runs by render profile and timing source. Fold7 cover and inner displays are recorded separately. Reports show the render target, Surface buffer, game viewport and display mode pixels.
-- Builds and synthetic tests have passed. Matched runs on the Xiaomi 15 Ultra, Fold7 and Redmi Pad Mini are pending. Demo charts use synthetic data.
+A stable run recommends the tested profile. Lower settings are suggestions to try. If reliable timestamps are unavailable, keep the current settings and optionally cross-check with the [read-only ADB tool](tools/benchmark). Matched runs on the Xiaomi 15 Ultra, Fold7 and Redmi Pad Mini are pending. Demo charts use synthetic data.
 
 ## Android 0.1.0-preview9
 
@@ -38,7 +38,7 @@ See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for resul
 
 ## Install and play
 
-1. Choose `PJDV-M39-preview9-bench1-sidecar.apk` to keep the published app. For a fresh install or an existing local build with a matching signer, you can use `PJDV-M39-preview9-bench1-integrated.apk` with the original package ID. Choose one APK. Both have the same features.
+1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview10-integrated.apk`. To upgrade preview9-bench1, match your current package ID. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview10-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
 2. In the launcher, open the game files screen and select your own Japanese MEGA39’s XCI and `prod.keys` through the Android file picker. Keep the XCI available at its selected location.
 3. Choose native resolution, 720p or 1080p, and a 30 or 60 FPS target. 1080p/60 is experimental. Open the controller editor to move and resize individual controls. During play, the on-screen menu toggles the controller and performance overlay independently.
 4. The Mod manager accepts compatible ZIP files and unpacked folders. It detects conflicts and reports packages that require PC-to-Switch conversion. AutoPlay for the verified Japanese 1.0.9 build uses an isolated save. Google Sans with Noto CJK fallback can supply glyphs for lyrics, song titles and costume names.

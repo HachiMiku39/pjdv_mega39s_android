@@ -85,14 +85,7 @@ internal class GameBenchmark(
         val physical = display?.mode
         val w = physical?.physicalWidth ?: 0
         val h = physical?.physicalHeight ?: 0
-        val ratio = max(w,h).toDouble() / max(1,min(w,h))
-        val panel = when {
-            !Build.MODEL.startsWith("SM-F966",true) -> "single"
-            w == 0 || h == 0 -> "unknown"
-            ratio >= 2.0 -> "cover"
-            ratio < 1.6 -> "inner"
-            else -> "unknown"
-        }
+        val panel = benchmarkPanel(display)
         val frame = output.holder.surfaceFrame
         return JSONObject().put("panel", panel).put("display_px", JSONArray(listOf(max(w,h),min(w,h))))
             .put("surface_px", JSONArray(listOf(frame.width(), frame.height())))
@@ -164,7 +157,13 @@ internal class GameBenchmark(
             val metrics = BenchmarkMetrics(frames,start)
             val issues = JSONArray()
             if (!metrics.complete) issues.put("no-complete-vulkan-history")
+            val meta = JSONObject(header)
+            val advice = metrics.suggest(mode.height)
+            val summary = BenchSummary(mode.height, if (metrics.complete) metrics.fps() else null,
+                if (metrics.complete) metrics.worstFive else null, advice)
+            val kept = summary.save(activity,meta.getString("panel"))
             val json = JSONObject(header).put("source","vulkan").put("synthetic",false)
+                .put("assessment",summary.json())
                 .put("times_ns",JSONArray(metrics.times)).put("telemetry",samples)
                 .put("problems",issues).toString()
             val saved = write("latest.json",json)
@@ -179,19 +178,24 @@ internal class GameBenchmark(
             }
             val temp = values("battery_c")
             val mem = values("rss_mib")
-            val meta = JSONObject(header)
+            val adviceText = if (advice != null) {
+                advice.describe(activity) + "\n" +
+                    activity.getString(if (advice.verified) R.string.bench_stable else R.string.bench_retest) +
+                    "\n" + activity.getString(R.string.bench_rates,metrics.fps(),metrics.worstFive)
+            } else activity.getString(R.string.bench_insufficient)
             fun size(name: String) = meta.getJSONArray(name).let { it.getInt(0).toString()+"×"+it.getInt(1) }
-            val line = String.format(Locale.ROOT,"%s · %s · %dp → 1080p\nViewport %s · Display %s\nVulkan · 24–214 s\n%s\n",
+            val line = adviceText + "\n\n" + String.format(Locale.ROOT,"%s · %s · %dp → 1080p\nViewport %s · Display %s\nVulkan · 24–214 s\n%s\n",
                 Build.MODEL,meta.getString("panel"),mode.height,size("viewport_px"),size("display_px"),stat) +
                 "Battery " + (temp.firstOrNull() ?: "—") + " → " + (temp.lastOrNull() ?: "—") +
                 " °C · RSS peak " + (mem.maxOrNull()?.toInt() ?: "—") + " MiB" +
-                if (saved && linked && markerOK) "" else "\n" + activity.getString(R.string.bench_io)
+                if (saved && linked && markerOK && kept) "" else "\n" + activity.getString(R.string.bench_io)
             main.post {
                 if (!closed) {
                     finishing = false
                     result = Result(line, metrics, samples)
                     report = json
-                    toast(R.string.bench_done)
+                    if (advice != null) Toast.makeText(activity,advice.describe(activity),Toast.LENGTH_LONG).show()
+                    else toast(R.string.bench_done)
                 }
             }
         }
