@@ -45,7 +45,99 @@ internal class BenchmarkMetrics(raw: LongArray, origin: Long) {
             else -> BenchSuggestion(720,30,false)
         }
     }
+
+    /** Separate evaluator for high-refresh experiments; never alters the 60 FPS baseline cache. */
+    fun assessHighRefresh(
+        height: Int,
+        config: HighRefreshConfig,
+        mainFrames: Long,
+        extraNoteFrames: Long,
+        swapchainChanged: Boolean = false
+    ): HighRefreshAssessment? {
+        if (swapchainChanged) {
+            return HighRefreshAssessment(
+                profile = HIGH_REFRESH_PROFILE,
+                fps = 0.0,
+                worstFive = 0.0,
+                p95 = 0.0,
+                p99 = 0.0,
+                longFrames = 0,
+                maxGapMs = 0.0,
+                mainFrames = mainFrames,
+                extraNoteFrames = extraNoteFrames,
+                mainPasses60 = false,
+                highRefreshReady = false,
+                fallbackReason = "swapchain-or-panel-changed"
+            )
+        }
+        if (!complete || height !in setOf(720, 1080) || fps() !in 10.0..260.0 ||
+            gaps.last() > 2_000_000_000L) return null
+        val measuredFps = fps()
+        val p95 = percentile(95)
+        val p99 = percentile(99)
+        val maxMs = percentile(100)
+        val mainPasses60 = measuredFps >= 58.5 && worstFive >= 54 && longFrames <= 9 &&
+            p99 <= 33.4 && (p95 <= 18.0 || (p95 <= 22.88 && cadence90()))
+        val fallbackReason = when {
+            config.fallbackReason != null -> config.fallbackReason
+            config.notesTargetHz > 60 && extraNoteFrames == 0L && measuredFps > 75.0 ->
+                "no-independent-note-frames"
+            config.displayModeHz >= 100.0 && config.notesTargetHz > 60 && measuredFps < 75.0 ->
+                "panel-high-hz-output-60"
+            config.displayModeHz in 85.0..95.0 && config.notesTargetHz >= 120 ->
+                "panel-90hz-cap"
+            config.notesTargetHz > 60 && extraNoteFrames == 0L ->
+                "no-independent-note-frames"
+            !mainPasses60 -> "main-cadence-below-60-target"
+            else -> null
+        }
+        val highRefreshReady = fallbackReason == null && config.notesTargetHz > 60 &&
+            extraNoteFrames > 0L && measuredFps >= 108.0 && p99 <= 16.7
+        return HighRefreshAssessment(
+            profile = HIGH_REFRESH_PROFILE,
+            fps = measuredFps,
+            worstFive = worstFive,
+            p95 = p95,
+            p99 = p99,
+            longFrames = longFrames,
+            maxGapMs = maxMs,
+            mainFrames = mainFrames,
+            extraNoteFrames = extraNoteFrames,
+            mainPasses60 = mainPasses60,
+            highRefreshReady = highRefreshReady,
+            fallbackReason = fallbackReason
+        )
+    }
 }
+
+internal const val HIGH_REFRESH_PROFILE = "ghost-rule-extreme-hr-v1"
+
+internal data class HighRefreshConfig(
+    val sourceTargetFps: Int = 60,
+    val requestedHz: Int,
+    val displayModeHz: Double,
+    val notesTargetHz: Int = 120,
+    val composition: String = "native",
+    val filter: String = "catmull-rom",
+    val actualScenePx: Pair<Int, Int>? = null,
+    val samplingSource: String = "vulkan",
+    val fallbackReason: String? = null
+)
+
+internal data class HighRefreshAssessment(
+    val profile: String,
+    val fps: Double,
+    val worstFive: Double,
+    val p95: Double,
+    val p99: Double,
+    val longFrames: Int,
+    val maxGapMs: Double,
+    val mainFrames: Long,
+    val extraNoteFrames: Long,
+    val mainPasses60: Boolean,
+    val highRefreshReady: Boolean,
+    val fallbackReason: String?
+)
 
 internal data class BenchSuggestion(
     val height: Int, val fps: Int, val verified: Boolean, val priorTrial: Boolean = false

@@ -35,7 +35,8 @@ replace_once(
 
 part = "src/core/file_sys/patch_manager.cpp"
 include = '#include "core/file_sys/pjdv_effective_fonts.inc"'
-replace_once(part, '#include "common/logging.h"', '#include "common/logging.h"\n#ifdef __ANDROID__\n' + include + '\n#endif')
+if include not in (source / part).read_text():
+    replace_once(part, '#include "common/logging.h"', '#include "common/logging.h"\n#ifdef __ANDROID__\n' + include + '\n#endif')
 call = "        ApplyLayeredFS(romfs, title_id, type, fs_controller);"
 replace_once(part, call, call + """
 #ifdef __ANDROID__

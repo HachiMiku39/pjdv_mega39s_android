@@ -106,6 +106,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN)
+            ViewModelProvider(this)[AppUpdates::class.java].check(newLaunch = true)
         openExternalFile(intent)
     }
 
@@ -126,6 +128,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Return from an external activity can revalidate the ETag without repeating a dismissed prompt.
+        ViewModelProvider(this)[AppUpdates::class.java].check()
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, null)
         checkDisplay()
     }
@@ -200,23 +204,23 @@ private fun PreviewApp(session: PreviewSession, guest: GuestLaunchModel, request
     val scheme = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dark -> darkColorScheme(
-            primary = Color(0xff76d9c2),
-            onPrimary = Color(0xff00382d),
-            primaryContainer = Color(0xff005142),
-            onPrimaryContainer = Color(0xff93f5de),
-            secondary = Color(0xffb1ccc4),
-            onSecondary = Color(0xff1c352f),
-            secondaryContainer = Color(0xff334b45),
-            onSecondaryContainer = Color(0xffcde8e0),
-            tertiary = Color(0xffa9cbe3),
-            tertiaryContainer = Color(0xff294a5e),
-            surface = Color(0xff0e1513),
-            surfaceContainerLowest = Color(0xff090f0e),
-            surfaceContainerLow = Color(0xff161d1b),
-            surfaceContainer = Color(0xff1a211f),
-            surfaceContainerHigh = Color(0xff252b29),
-            surfaceContainerHighest = Color(0xff303634),
-            outlineVariant = Color(0xff3f4946)
+            primary = Color(0xff5ce6cf),
+            onPrimary = Color(0xff00372e),
+            primaryContainer = Color(0xff005245),
+            onPrimaryContainer = Color(0xff97f7e4),
+            secondary = Color(0xff89d5ff),
+            onSecondary = Color(0xff00334d),
+            secondaryContainer = Color(0xff13465c),
+            onSecondaryContainer = Color(0xffcdeeff),
+            tertiary = Color(0xffffb5c5),
+            tertiaryContainer = Color(0xff5c2838),
+            surface = Color(0xff0a1012),
+            surfaceContainerLowest = Color(0xff060a0c),
+            surfaceContainerLow = Color(0xff11191b),
+            surfaceContainer = Color(0xff162023),
+            surfaceContainerHigh = Color(0xff1f2b2f),
+            surfaceContainerHighest = Color(0xff29373c),
+            outlineVariant = Color(0xff35464b)
         )
         else -> lightColorScheme(
             primary = Color(0xff006b57),
@@ -256,6 +260,8 @@ private fun PreviewApp(session: PreviewSession, guest: GuestLaunchModel, request
             }
             return@MaterialTheme
         }
+        if (request == null && !session.playing && (page == Page.Library || page == Page.Device))
+            UpdatePrompt()
         val select: (Page) -> Unit = {
             if (page != it) {
                 session.pause()
@@ -539,6 +545,8 @@ private fun DeviceScreen(session: PreviewSession, dynamic: Boolean, showPreview:
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionHeading(R.string.device_details)
+                UpdateCheckRow()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 InfoRow(stringResource(R.string.model), "${Build.MANUFACTURER} ${Build.MODEL}")
                 InfoRow(stringResource(R.string.system), "Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}")
                 if (Build.VERSION.SDK_INT >= 31)

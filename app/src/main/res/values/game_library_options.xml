@@ -13,4 +13,6 @@
     <string name="game_resolution_native">Original</string>
     <string name="game_frame_target">Frame rate</string>
     <string name="game_fps_experimental">%1$d FPS (experimental)</string>
+    <string name="game_note_120hz_title">120 Hz notes &amp; UI (experimental)</string>
+    <string name="game_note_120hz_subtitle">Keeps 3D &amp; judgement at 60 Hz; draws extra moving-note frames on 120 Hz screens (JP 1.0.9)</string>
 </resources>

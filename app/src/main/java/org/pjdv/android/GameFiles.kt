@@ -9,7 +9,10 @@ import android.provider.OpenableColumns
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -21,7 +24,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -163,6 +168,7 @@ internal fun GameFilesScreen(
     val hapticsPref = remember(context) { VirtualPadHapticsPreference(context.filesDir) }
 
     var renderMode by remember(settings) { mutableStateOf(GameRenderMode.read(settings)) }
+    var note120Hz by remember(settings) { mutableStateOf(GameRenderMode.readNote120Hz(settings)) }
     var scopedFont by remember(settings) { mutableStateOf(settings.getBoolean("scoped_font", true)) }
     var unlockAll by remember(settings) { mutableStateOf(settings.getBoolean("unlock_all", true)) }
     var padHaptics by remember(hapticsPref) { mutableStateOf(hapticsPref.read(true)) }
@@ -223,42 +229,82 @@ internal fun GameFilesScreen(
             Surface(
                 shape = RoundedCornerShape(50),
                 color = if (readyToPlay) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHighest
-            ) {
-                Text(
-                    stringResource(if (readyToPlay) R.string.home_status_ready else R.string.home_status_setup),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = if (readyToPlay) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                border = BorderStroke(
+                    1.dp,
+                    if (readyToPlay) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                    else MaterialTheme.colorScheme.outlineVariant
                 )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val dot = if (readyToPlay) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    Canvas(Modifier.size(7.dp)) { drawCircle(dot) }
+                    Text(
+                        stringResource(if (readyToPlay) R.string.home_status_ready else R.string.home_status_setup),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (readyToPlay) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
-        // Hero Launch Card
-        ElevatedCard(
+        // Hero Launch Card with subtle Miku-teal gradient and crisp hairline border
+        val heroPrimary = MaterialTheme.colorScheme.primary
+        val heroTop = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+        val heroBottom = MaterialTheme.colorScheme.surfaceContainerHigh
+        val versionTag = remember(model.current?.name) {
+            model.current?.name?.let { Regex("\\[(v\\d+\\.\\d+\\.\\d+)]", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) }
+        }
+        val titleIdTag = remember(model.current?.name) {
+            model.current?.name?.let { Regex("\\[([0-9A-Fa-f]{16})]").find(it)?.groupValues?.get(1)?.uppercase() }
+        }
+        val heroTitle = remember(model.current?.name, context) {
+            val raw = model.current?.name
+            when {
+                raw == null -> null
+                raw.contains("MEGA39", ignoreCase = true) || raw.contains("Project DIVA", ignoreCase = true) ->
+                    context.getString(R.string.home_subtitle)
+                else -> raw
+            }
+        }
+        Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
+            color = heroBottom,
+            border = BorderStroke(1.dp, heroPrimary.copy(alpha = 0.22f)),
+            tonalElevation = 2.dp
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(20.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(heroTop, heroBottom)))
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        model.current?.name ?: stringResource(R.string.xci_hint),
+                        heroTitle ?: stringResource(R.string.xci_hint),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (titleIdTag != null || versionTag != null) {
+                        Text(
+                            listOfNotNull(titleIdTag, versionTag, "JP").joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     FlowRow(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         StatusBadge("$resLabel · ${renderMode.fps} FPS", highlighted = true)
@@ -271,46 +317,62 @@ internal fun GameFilesScreen(
                     }
                 }
 
-                Button(
-                    onClick = {
-                        model.current?.let {
-                            if (autoPlay) EdenGameActivity.startAutoPlay(context, it.uri, renderMode, scopedFont)
-                            else EdenGameActivity.start(context, it.uri, renderMode, scopedFont, unlockAll)
-                            autoPlay = false
-                        }
-                    },
-                    enabled = readyToPlay,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .testTag("pjdv_play_game"),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    PlayTriangleIcon(Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        stringResource(R.string.core_play_game),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            model.current?.let {
+                                if (autoPlay) EdenGameActivity.startAutoPlay(context, it.uri, renderMode, scopedFont)
+                                else EdenGameActivity.start(context, it.uri, renderMode, scopedFont, unlockAll)
+                                autoPlay = false
+                            }
+                        },
+                        enabled = readyToPlay,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .testTag("pjdv_play_game"),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        PlayTriangleIcon(Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            stringResource(R.string.core_play_game),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
 
-                FilledTonalButton(
-                    enabled = readyToPlay,
-                    modifier = Modifier.fillMaxWidth().testTag("pjdv_benchmark"),
-                    onClick = { model.current?.let { game ->
-                        android.app.AlertDialog.Builder(context)
-                            .setTitle(R.string.bench_title)
-                            .setMessage(context.getString(R.string.bench_guide) + "\n\n" + context.getString(R.string.bench_hardware))
-                            .setPositiveButton("720p · 60") { _, _ ->
-                                EdenGameActivity.startBenchmark(context, game.uri, 720)
-                            }
-                            .setNeutralButton("1080p · 60") { _, _ ->
-                                EdenGameActivity.startBenchmark(context, game.uri, 1080)
-                            }
-                            .setNegativeButton(android.R.string.cancel, null).show()
-                    } }
-                ) { Text(stringResource(R.string.bench_title)) }
+                    OutlinedButton(
+                        enabled = readyToPlay,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("pjdv_benchmark"),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (readyToPlay) heroPrimary.copy(alpha = 0.35f)
+                            else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        onClick = { model.current?.let { game ->
+                            android.app.AlertDialog.Builder(context)
+                                .setTitle(R.string.bench_title)
+                                .setMessage(context.getString(R.string.bench_guide) + "\n\n" + context.getString(R.string.bench_hardware))
+                                .setPositiveButton("720p · 60") { _, _ ->
+                                    EdenGameActivity.startBenchmark(context, game.uri, 720)
+                                }
+                                .setNeutralButton("1080p · 60") { _, _ ->
+                                    EdenGameActivity.startBenchmark(context, game.uri, 1080)
+                                }
+                                .setNegativeButton(android.R.string.cancel, null).show()
+                        } }
+                    ) {
+                        Text(
+                            stringResource(R.string.bench_title),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
                 LastBenchmark(renderMode) { selected ->
                     selected.save(settings)
                     renderMode = selected
@@ -411,6 +473,18 @@ internal fun GameFilesScreen(
             RenderModePicker(renderMode) { mode ->
                 mode.save(settings)
                 renderMode = mode
+            }
+            if (renderMode.fps == 60) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                SettingsSwitchRow(
+                    title = stringResource(R.string.game_note_120hz_title),
+                    subtitle = stringResource(R.string.game_note_120hz_subtitle),
+                    checked = note120Hz,
+                    modifier = Modifier.testTag("pjdv_note_120hz")
+                ) { enabled ->
+                    note120Hz = enabled
+                    GameRenderMode.saveNote120Hz(settings, enabled)
+                }
             }
         }
 
@@ -656,17 +730,23 @@ private fun SettingsSwitchRow(
 private fun StatusBadge(text: String, highlighted: Boolean) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.secondaryContainer
+        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
+        border = BorderStroke(
+            0.75.dp,
+            if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        )
     ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSecondaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -676,8 +756,13 @@ private fun ReadinessPill(label: String, ready: Boolean, modifier: Modifier = Mo
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = if (ready) MaterialTheme.colorScheme.surfaceContainer
-        else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+        color = if (ready) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+        else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+        border = BorderStroke(
+            0.75.dp,
+            if (ready) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+            else MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+        )
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

@@ -1,6 +1,10 @@
 # PJDV M39 Android 开发交接
 
-**当前预发布版为 `v0.1.0-preview10`，versionCode 10。** 集成版包名为 `org.pjdv.android`，并排版为 `org.pjdv.android.bench`。公开 preview9 的签名与本版不同，已有用户应安装并排版。preview9-bench1 用户可升级对应包名。 Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
+**本地源码为 `v0.1.0-preview12`，versionCode 12。** [早期设计建议 · 实际帧率、Vulkan 超分与 120 Hz 音符实验](docs/GEMINI-ANDROID-120HZ.md)
+
+本版已加入日版 1.0.9 的音符高刷实验。仅 60 FPS 档可用。请按[跑分说明](docs/ANDROID-BENCHMARK.md)分别采集普通和高刷演奏，记录主帧及额外帧，补充真机结果。
+
+集成版包名为 `org.pjdv.android`，并排版为 `org.pjdv.android.bench`。公开 preview9 的签名与本版不同，已有用户应安装并排版。preview9-bench1 用户可升级对应包名。 Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
 
 preview10 启动页集成[性能测试](docs/ANDROID-BENCHMARK.md)保持 1920×1080 呈现缓冲区，支持 720p 和 1080p 两种渲染配置。启动页显示最近一轮的建议档位，Fold7 内外屏独立记录，用户主动应用后才更新设置。骁龙 8 Gen 2 或同等芯片仅为建议最低配置。华为设备需要使用卓易通，未经测试，不保证运行。
 

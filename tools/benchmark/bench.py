@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PJDV M39 preview10. Standard library only. No device-side commands that write."""
+"""PJDV M39 preview12. Standard library only. No device-side commands that write."""
 import argparse
 import json
 import math
@@ -109,7 +109,7 @@ def check_profile(raw):
         require(ratio < 1.6, "inner display aspect mismatch")
     if raw["panel"] == "cover":
         require(ratio >= 2, "cover display aspect mismatch")
-    require(raw.get("app") in ("0.1.0-preview10", "0.1.0-preview9-bench1"), "wrong APK build")
+    require(raw.get("app") in ("0.1.0-preview12", "0.1.0-preview11", "0.1.0-preview10", "0.1.0-preview9-bench1"), "wrong APK build")
 
 
 def device_match(meta, label, panel, height):
@@ -162,6 +162,27 @@ def clean_run(raw):
         item["plugged"] = plugged
         meta["telemetry"].append(item)
     meta["telemetry"].sort(key=lambda item: item["s"])
+    if "diagnostics" in raw:
+        diag_raw = raw["diagnostics"]
+        require(isinstance(diag_raw, dict), "bad diagnostics object")
+        diag = {}
+        for k in ("requested_hz", "main_frames", "extra_note_frames", "dropped_meta_count"):
+            if k in diag_raw:
+                v = diag_raw[k]
+                require(type(v) is int and v >= 0, "bad diagnostic: " + k)
+                diag[k] = v
+        for k in ("display_mode_hz", "start_display_mode_hz"):
+            if k in diag_raw:
+                v = diag_raw[k]
+                require(type(v) in (int, float) and math.isfinite(v) and 0 <= v <= 1000,
+                        "bad diagnostic: " + k)
+                diag[k] = float(v)
+        for k in ("swapchain_changed", "timing_ext", "timing_failed"):
+            if k in diag_raw:
+                v = diag_raw[k]
+                require(type(v) is bool, "bad diagnostic: " + k)
+                diag[k] = v
+        meta["diagnostics"] = diag
     return meta
 
 
@@ -192,6 +213,57 @@ def assess(times, detail, height):
         target = (720,30)
     return dict(tested=height,measured=fps,worst_5s=worst,
                 suggestion=dict(height=target[0],fps=target[1],verified=stable))
+
+
+HR_PROFILE = "ghost-rule-extreme-hr-v1"
+
+
+def assess_high_refresh(times, detail, height, config):
+    """Separate evaluator for high-refresh experiments. Never writes into 60 FPS v1 advice."""
+    if config.get("swapchain_changed"):
+        return dict(profile=HR_PROFILE, tested=height, main_passes_60=False,
+                    high_refresh_ready=False, fallback_reason="swapchain-or-panel-changed")
+    if detail["problems"] or not 10 <= detail["fps"] <= 260 or detail["maximum"] > 2000:
+        return None
+    bins = [0] * 190
+    for t in times:
+        bins[t // NS - 24] += 1
+    worst = min(sum(bins[i:i+5]) for i in range(186)) / 5
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    one = sum(10_461_111 <= g <= 11_761_111 for g in gaps)
+    two = sum(21_572_222 <= g <= 22_872_222 for g in gaps)
+    alt = (one + two) * 100 >= len(gaps) * 95 and min(one, two) * 100 >= len(gaps) * 35
+    fps = detail["fps"]
+    main_passes_60 = (fps >= 58.5 and worst >= 54 and detail["over50"] <= 9 and detail["p99"] <= 33.4
+                      and detail["p95"] <= (22.88 if alt else 18))
+    notes_target_hz = int(config.get("notes_target_hz", 120))
+    display_mode_hz = float(config.get("display_mode_hz", 60.0))
+    extra_note_frames = int(config.get("extra_note_frames", 0))
+    fallback = config.get("fallback_reason")
+    if fallback is None:
+        if notes_target_hz > 60 and extra_note_frames == 0 and fps > 75:
+            fallback = "no-independent-note-frames"
+        elif display_mode_hz >= 100 and notes_target_hz > 60 and fps < 75:
+            fallback = "panel-high-hz-output-60"
+        elif 85 <= display_mode_hz <= 95 and notes_target_hz >= 120:
+            fallback = "panel-90hz-cap"
+        elif notes_target_hz > 60 and extra_note_frames == 0:
+            fallback = "no-independent-note-frames"
+        elif not main_passes_60:
+            fallback = "main-cadence-below-60-target"
+    ready = (fallback is None and notes_target_hz > 60 and extra_note_frames > 0
+             and fps >= 108.0 and detail["p99"] <= 16.7)
+    return dict(profile=HR_PROFILE, tested=height, measured=fps, worst_5s=worst,
+                p95=detail["p95"], p99=detail["p99"], over50=detail["over50"],
+                main_frames=int(config.get("main_frames", 0)),
+                extra_note_frames=extra_note_frames,
+                display_mode_hz=display_mode_hz,
+                requested_hz=int(config.get("requested_hz", 60)),
+                notes_target_hz=notes_target_hz,
+                composition=config.get("composition", "native"),
+                main_passes_60=main_passes_60,
+                high_refresh_ready=ready,
+                fallback_reason=fallback)
 
 
 def summarize(raw):
@@ -319,7 +391,7 @@ def synthetic(i, height=720):
     telemetry = [dict(s=s+.08, battery_c=round(29 + i + (s-24)/46 + rng.random()*.2, 1),
                       rss_mib=round(2010+i*70+45*math.sin(s/20)+rng.random()*14),
                       plugged=False) for s in range(24,214)]
-    return dict(PROFILE, app="0.1.0-preview10", model=("SM-F966" if label == "fold7" else "")+"DEMO",
+    return dict(PROFILE, app="0.1.0-preview12", model=("SM-F966" if label == "fold7" else "")+"DEMO",
                 device=label, panel=panel, source="synthetic", synthetic=True, problems=[],
                 render_px=[height*16//9,height], filter="catmull-rom" if height == 720 else "bilinear",
                 display_px=[[2880, 1440], [2520,1080], [2160,1968], [3000,1880]][i],

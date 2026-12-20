@@ -51,5 +51,72 @@ fun main() {
     check(PanelAdvice.resolve(1080,metrics.suggest(1080),now+1,now).pick == metrics.suggest(1080))
     check(PanelAdvice.resolve(720,trial(40).suggest(720),now+1,now).passed720At == 0L)
     check(PanelAdvice.resolve(720,null,now+1,now).passed720At == 0L)
+
+    // High-refresh experiment synthetic vectors (must never pollute 60 FPS baseline).
+    val hr120 = trial(120)
+    check(hr120.suggest(720) == null) // 60 FPS baseline still rejects 120 FPS
+    val hrReady = hr120.assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 120.0, notesTargetHz = 120),
+        mainFrames = 11400,
+        extraNoteFrames = 11400
+    )
+    check(hrReady != null && hrReady.mainPasses60 && hrReady.highRefreshReady && hrReady.fallbackReason == null)
+
+    // Duplicate-frame fake high refresh (120 FPS timestamps with 0 independent note frames)
+    val fakeHr = hr120.assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 120.0, notesTargetHz = 120),
+        mainFrames = 11400,
+        extraNoteFrames = 0
+    )
+    check(fakeHr != null && !fakeHr.highRefreshReady && fakeHr.fallbackReason == "no-independent-note-frames")
+
+    // 120 Hz panel delivering only 60 FPS
+    val panel120At60 = metrics.assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 120.0, notesTargetHz = 120),
+        mainFrames = 11400,
+        extraNoteFrames = 0
+    )
+    check(panel120At60 != null && panel120At60.mainPasses60 && !panel120At60.highRefreshReady &&
+        panel120At60.fallbackReason == "panel-high-hz-output-60")
+
+    // 90 Hz panel capped below 120 Hz
+    val panel90 = trial(90).assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 90.0, notesTargetHz = 120),
+        mainFrames = 11400,
+        extraNoteFrames = 5700
+    )
+    check(panel90 != null && !panel90.highRefreshReady && panel90.fallbackReason == "panel-90hz-cap")
+
+    // Dropped intermediate frames / below 60
+    val dropped = trial(45).assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 120.0, notesTargetHz = 120),
+        mainFrames = 8550,
+        extraNoteFrames = 0
+    )
+    check(dropped != null && !dropped.mainPasses60 && !dropped.highRefreshReady)
+
+    // Swapchain / cover-inner display switch mid-run
+    val switched = hr120.assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 120.0, notesTargetHz = 120),
+        mainFrames = 11400,
+        extraNoteFrames = 11400,
+        swapchainChanged = true
+    )
+    check(switched != null && !switched.highRefreshReady && switched.fallbackReason == "swapchain-or-panel-changed")
+
+    // Missing presentation timestamps
+    check(BenchmarkMetrics(longArrayOf(), start).assessHighRefresh(
+        720,
+        HighRefreshConfig(requestedHz = 120, displayModeHz = 120.0, notesTargetHz = 120),
+        mainFrames = 0,
+        extraNoteFrames = 0
+    ) == null)
+
     println("Kotlin timing and recommendation checks passed")
 }

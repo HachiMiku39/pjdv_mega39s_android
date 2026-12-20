@@ -13,4 +13,6 @@
     <string name="game_resolution_native">オリジナル</string>
     <string name="game_frame_target">フレームレート</string>
     <string name="game_fps_experimental">%1$d FPS（試験的）</string>
+    <string name="game_note_120hz_title">ノーツ・UI 120 Hz（実験）</string>
+    <string name="game_note_120hz_subtitle">3D と判定は 60 Hz のまま、120 Hz 画面で移動ノーツの中間フレームを追加描画（JP 1.0.9）</string>
 </resources>

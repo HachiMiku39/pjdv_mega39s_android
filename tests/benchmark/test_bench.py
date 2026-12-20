@@ -198,5 +198,72 @@ class TestADB(unittest.TestCase):
         self.assertEqual(out["telemetry"],end["telemetry"])
 
 
+class HighRefresh(unittest.TestCase):
+    def make(self, rate):
+        return [b.LEFT + round(i * b.NS / rate) for i in range(190 * rate)]
+
+    def test_baseline_still_rejects_high_refresh(self):
+        for rate in (90, 120):
+            ts = self.make(rate)
+            detail = b.stats(ts, [])
+            self.assertIsNone(b.assess(ts, detail, 720))
+
+    def test_high_refresh_vectors(self):
+        ts120 = self.make(120)
+        d120 = b.stats(ts120, [])
+        ok = b.assess_high_refresh(ts120, d120, 720, dict(
+            display_mode_hz=120, requested_hz=120, notes_target_hz=120,
+            main_frames=11400, extra_note_frames=11400))
+        self.assertTrue(ok["main_passes_60"])
+        self.assertTrue(ok["high_refresh_ready"])
+        self.assertIsNone(ok["fallback_reason"])
+
+        fake = b.assess_high_refresh(ts120, d120, 720, dict(
+            display_mode_hz=120, requested_hz=120, notes_target_hz=120,
+            main_frames=11400, extra_note_frames=0))
+        self.assertFalse(fake["high_refresh_ready"])
+        self.assertEqual(fake["fallback_reason"], "no-independent-note-frames")
+
+        ts60 = self.make(60)
+        d60 = b.stats(ts60, [])
+        cap60 = b.assess_high_refresh(ts60, d60, 720, dict(
+            display_mode_hz=120, requested_hz=120, notes_target_hz=120,
+            main_frames=11400, extra_note_frames=0))
+        self.assertTrue(cap60["main_passes_60"])
+        self.assertFalse(cap60["high_refresh_ready"])
+        self.assertEqual(cap60["fallback_reason"], "panel-high-hz-output-60")
+
+        ts90 = self.make(90)
+        d90 = b.stats(ts90, [])
+        cap90 = b.assess_high_refresh(ts90, d90, 720, dict(
+            display_mode_hz=90, requested_hz=120, notes_target_hz=120,
+            main_frames=11400, extra_note_frames=5700))
+        self.assertFalse(cap90["high_refresh_ready"])
+        self.assertEqual(cap90["fallback_reason"], "panel-90hz-cap")
+
+        sw = b.assess_high_refresh(ts120, d120, 720, dict(
+            display_mode_hz=120, requested_hz=120, notes_target_hz=120,
+            main_frames=11400, extra_note_frames=11400, swapchain_changed=True))
+        self.assertFalse(sw["high_refresh_ready"])
+        self.assertEqual(sw["fallback_reason"], "swapchain-or-panel-changed")
+
+        self.assertIsNone(b.assess_high_refresh([], b.stats([], []), 720, dict(
+            display_mode_hz=120, requested_hz=120, notes_target_hz=120)))
+
+    def test_diagnostics_allowlist(self):
+        raw = dict(b.synthetic(2), diagnostics=dict(
+            requested_hz=60, display_mode_hz=120.0, start_display_mode_hz=120.0,
+            main_frames=11400, extra_note_frames=0, dropped_meta_count=0,
+            swapchain_changed=False, timing_ext=True, timing_failed=False,
+            unexpected_secret="/secret/path"))
+        cleaned = b.clean_run(raw)
+        self.assertEqual(cleaned["diagnostics"]["display_mode_hz"], 120.0)
+        self.assertEqual(cleaned["diagnostics"]["main_frames"], 11400)
+        self.assertNotIn("unexpected_secret", cleaned["diagnostics"])
+        bad = dict(b.synthetic(2), diagnostics=dict(display_mode_hz=float("nan")))
+        with self.assertRaises(ValueError):
+            b.clean_run(bad)
+
+
 if __name__=="__main__":
     unittest.main()

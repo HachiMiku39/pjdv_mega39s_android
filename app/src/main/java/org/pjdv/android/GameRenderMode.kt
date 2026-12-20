@@ -22,18 +22,31 @@ enum class GameRenderMode(val height: Int, val fps: Int, val experimental: Boole
 
     companion object {
         const val KEY = "render_mode"
+        const val NOTE_120HZ_KEY = "note_120hz"
         fun legacy(height: Int): GameRenderMode = if (height == 1080) P1080_60 else P720_60
         fun read(settings: SharedPreferences): GameRenderMode {
             val id = settings.getString(KEY, null)
             return entries.firstOrNull { it.name == id } ?: legacy(settings.getInt("output_height", 720))
+        }
+        fun readNote120Hz(settings: SharedPreferences): Boolean =
+            settings.getBoolean(NOTE_120HZ_KEY, false)
+        fun saveNote120Hz(settings: SharedPreferences, enabled: Boolean) {
+            settings.edit().putBoolean(NOTE_120HZ_KEY, enabled).apply()
         }
     }
 }
 
 internal object GameDisplayBackend {
     @JvmStatic external fun configure(height: Int, fps: Int): Boolean
+    @JvmStatic external fun setFramePacing(enabled: Boolean)
+    @JvmStatic external fun setPhysicalRefreshHz(hz: Float)
+    @JvmStatic external fun armDrawProbe()
+    @JvmStatic external fun setNote120Hz(enabled: Boolean)
+    @JvmStatic external fun armNoteProbe()
+    @JvmStatic external fun noteCounters(): LongArray
     @JvmStatic external fun refreshWindowSize()
     @JvmStatic external fun beginTiming()
     @JvmStatic external fun endTiming(): LongArray
     @JvmStatic external fun presentCount(): Long
+    @JvmStatic external fun timingCounters(): LongArray
 }

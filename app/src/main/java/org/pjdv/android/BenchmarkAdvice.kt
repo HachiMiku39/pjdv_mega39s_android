@@ -4,17 +4,22 @@ import android.content.Context
 import android.os.Build
 import android.util.AtomicFile
 import android.view.Display
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -137,29 +142,114 @@ private fun BenchmarkSummaryCard(last: BenchSummary, panel: String, current: Gam
         "cover" -> R.string.bench_cover
         else -> R.string.bench_last
     }
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth().testTag("pjdv_bench_summary")) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(screen)+" · "+last.tested+"p",style=MaterialTheme.typography.labelMedium)
-            if (choice == null) {
-                Text(stringResource(R.string.bench_insufficient))
-            } else {
-                Text(choice.describe(context),style=MaterialTheme.typography.titleMedium)
-                if (last.measured != null && last.worst != null) {
-                    Text(stringResource(R.string.bench_rates,last.measured,last.worst),
-                        style=MaterialTheme.typography.bodySmall)
+    val verified = choice?.verified == true
+    val accent = if (verified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth().testTag("pjdv_bench_summary")
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Canvas(Modifier.size(8.dp)) { drawCircle(accent) }
+                    Text(
+                        stringResource(screen) + " · " + last.tested + "p",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Text(stringResource(choice.explanation()),
-                    style=MaterialTheme.typography.bodySmall)
-                val target = choice.mode()
-                if (current == target) {
-                    Text(stringResource(R.string.bench_in_use),style=MaterialTheme.typography.labelMedium)
-                } else {
-                    Button(onClick={ apply(target) }, modifier=Modifier.testTag("pjdv_bench_apply")) {
-                        Text(stringResource(R.string.bench_apply))
+                if (choice != null) {
+                    val target = choice.mode()
+                    if (current == target) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = accent.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                stringResource(R.string.bench_in_use),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = accent
+                            )
+                        }
                     }
                 }
             }
+            if (choice == null) {
+                Text(stringResource(R.string.bench_insufficient), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(
+                    choice.describe(context),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                if (last.measured != null && last.worst != null) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BenchMetricTile(
+                            label = stringResource(R.string.bench_metric_avg),
+                            value = String.format(Locale.ROOT, "%.2f", last.measured),
+                            modifier = Modifier.weight(1f)
+                        )
+                        BenchMetricTile(
+                            label = stringResource(R.string.bench_metric_worst),
+                            value = String.format(Locale.ROOT, "%.1f", last.worst),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Text(
+                    stringResource(choice.explanation()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val target = choice.mode()
+                if (current != target) {
+                    FilledTonalButton(
+                        onClick = { apply(target) },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.testTag("pjdv_bench_apply")
+                    ) {
+                        Text(stringResource(R.string.bench_apply), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BenchMetricTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

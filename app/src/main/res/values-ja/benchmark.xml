@@ -23,4 +23,6 @@
     <string name="bench_insufficient">表示データが不足しています。推奨設定はありません。現在の設定を維持します。</string>
     <string name="bench_hardware">推奨最低構成は Snapdragon 8 Gen 2 相当です。下位の端末でも計測を試せます。</string>
     <string name="bench_prior">今回は 1080p で基準に届きませんでした。この画面で直近 1 時間以内に 720p で 60 FPS の安定性を確認済みです。</string>
+    <string name="bench_metric_avg">平均 FPS</string>
+    <string name="bench_metric_worst">最低 5 秒</string>
 </resources>

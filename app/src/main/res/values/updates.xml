@@ -1,0 +1,13 @@
+<resources>
+    <string name="update_current">No newer version is available for this edition.</string>
+    <string name="update_unavailable">Could not check GitHub. Please try again later.</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_no_browser">No app could open this link.</string>
+    <string name="update_found">Update available · %1$s</string>
+    <string name="update_installed">Installed version · %1$s</string>
+    <string name="update_notes_failed">Release notes are unavailable. You can still view this release on GitHub or download the APK.</string>
+    <string name="update_page">View release on GitHub</string>
+    <string name="update_download">Download APK</string>
+    <string name="update_later">Later</string>
+</resources>

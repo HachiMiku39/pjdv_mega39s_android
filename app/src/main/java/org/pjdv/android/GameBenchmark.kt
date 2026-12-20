@@ -44,6 +44,10 @@ internal class GameBenchmark(
     private var lastSample = -1L
     private var directory: File? = null
     private var markerOK = false
+    private var startMainFrames = 0L
+    private var startExtraNoteFrames = 0L
+    private var startSwapchainGen = 0L
+    private var startDisplayModeHz = 0f
 
     val actionTitle get() = when {
         result != null -> R.string.bench_result
@@ -101,16 +105,41 @@ internal class GameBenchmark(
         armed = false
         origin = start
         geometry = dimensions().toString()
+        val filterOverride = runCatching {
+            File(activity.filesDir, "qa-scaling-filter.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
+        }.getOrNull()
+        val activeFilter = when {
+            mode.height == 720 && filterOverride == "fsr" -> "fsr"
+            mode.height == 720 && filterOverride == "bilinear" -> "bilinear"
+            mode.height == 720 -> "catmull-rom"
+            else -> "bilinear"
+        }
+        val qaNote120 = runCatching {
+            File(activity.filesDir, "qa-note-120hz.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
+        }.getOrNull()
+        val note120On = mode.fps == 60 && when (qaNote120) {
+            "1", "on", "true" -> true
+            "0", "off", "false" -> false
+            else -> GameRenderMode.readNote120Hz(activity.getSharedPreferences("play_settings", 0))
+        }
         val meta = JSONObject(geometry).put("schema",1).put("model",Build.MODEL)
-            .put("profile","ghost-rule-extreme-v1").put("selection","operator")
+            .put("profile", if (note120On) HIGH_REFRESH_PROFILE else "ghost-rule-extreme-v1")
+            .put("selection","operator")
             .put("language","ja").put("scale",1)
             .put("app",activity.packageManager.getPackageInfo(activity.packageName,0).versionName)
             .put("song","Ghost Rule").put("difficulty","EXTREME").put("mode","rhythm")
             .put("autoplay",true).put("mods",false).put("outfit","default").put("target_fps",60)
+            .put("notes_target_hz", if (note120On) 120 else 60)
+            .put("composition", if (note120On) "independent-note-ui" else "native")
             .put("render_px",JSONArray(listOf(mode.height / 9 * 16,mode.height)))
-            .put("filter",if (mode.height == 720) "catmull-rom" else "bilinear")
+            .put("filter",activeFilter)
             .put("window_s",JSONArray(listOf(24,214)))
         val header = meta.toString()
+        val beforeCounters = runCatching { GameDisplayBackend.timingCounters() }.getOrNull()
+        startMainFrames = beforeCounters?.getOrNull(0) ?: 0L
+        startExtraNoteFrames = beforeCounters?.getOrNull(1) ?: 0L
+        startSwapchainGen = beforeCounters?.getOrNull(4) ?: 0L
+        startDisplayModeHz = output.display?.refreshRate ?: 0f
         if (runCatching { GameDisplayBackend.beginTiming() }.isFailure) return toast(R.string.bench_failed)
         running = true
         lastSample = -1L
@@ -153,6 +182,17 @@ internal class GameBenchmark(
         running = false
         finishing = true
         val frames = GameDisplayBackend.endTiming()
+        val endCounters = runCatching { GameDisplayBackend.timingCounters() }.getOrNull()
+        val endMainFrames = (endCounters?.getOrNull(0) ?: startMainFrames) - startMainFrames
+        val endExtraNoteFrames = (endCounters?.getOrNull(1) ?: startExtraNoteFrames) - startExtraNoteFrames
+        val endSwapchainGen = endCounters?.getOrNull(4) ?: startSwapchainGen
+        val timingExt = (endCounters?.getOrNull(5) ?: 0L) == 1L
+        val timingFailed = (endCounters?.getOrNull(6) ?: 0L) == 1L
+        val droppedMeta = endCounters?.getOrNull(8) ?: 0L
+        val endDisplayModeHz = (output.display?.refreshRate ?: startDisplayModeHz)
+            .toDouble().takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        val safeStartDisplayModeHz = startDisplayModeHz
+            .toDouble().takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         io.execute {
             val metrics = BenchmarkMetrics(frames,start)
             val issues = JSONArray()
@@ -161,16 +201,65 @@ internal class GameBenchmark(
             val panel = meta.getString("panel")
             val profile = listOf("app","profile","display_id","display_px","viewport_px")
                 .joinToString("|") { meta.get(it).toString() }
-            val decision = PanelAdvice.resolve(mode.height, metrics.suggest(mode.height),
-                System.currentTimeMillis(), BenchSummary.previous720(activity,panel,profile))
+            val isHighRefresh = meta.optString("profile") == HIGH_REFRESH_PROFILE
+            val isBaselineFilter = !isHighRefresh &&
+                meta.getString("filter") == (if (mode.height == 720) "catmull-rom" else "bilinear")
+            val decision = if (isBaselineFilter) {
+                PanelAdvice.resolve(mode.height, metrics.suggest(mode.height),
+                    System.currentTimeMillis(), BenchSummary.previous720(activity,panel,profile))
+            } else PanelAdvice(if (isHighRefresh) null else metrics.suggest(mode.height), 0L)
             val advice = decision.pick
             val summary = BenchSummary(mode.height, if (metrics.complete) metrics.fps() else null,
                 if (metrics.complete) metrics.worstFive else null, advice)
-            val kept = summary.save(activity,panel,profile,decision.passed720At)
-            val json = JSONObject(header).put("source","vulkan").put("synthetic",false)
+            val kept = if (isBaselineFilter) summary.save(activity,panel,profile,decision.passed720At) else true
+            val hrJson = if (isHighRefresh && metrics.complete) {
+                metrics.assessHighRefresh(
+                    mode.height,
+                    HighRefreshConfig(
+                        sourceTargetFps = 60,
+                        requestedHz = mode.fps,
+                        displayModeHz = endDisplayModeHz,
+                        notesTargetHz = meta.optInt("notes_target_hz", 120),
+                        composition = meta.optString("composition", "independent-note-ui"),
+                        filter = meta.getString("filter")
+                    ),
+                    mainFrames = endMainFrames,
+                    extraNoteFrames = endExtraNoteFrames
+                )?.let { hr ->
+                    JSONObject()
+                        .put("profile", hr.profile)
+                        .put("fps", hr.fps)
+                        .put("worst_5s", hr.worstFive)
+                        .put("p95_ms", hr.p95)
+                        .put("p99_ms", hr.p99)
+                        .put("long_frames", hr.longFrames)
+                        .put("max_gap_ms", hr.maxGapMs)
+                        .put("main_frames", hr.mainFrames)
+                        .put("extra_note_frames", hr.extraNoteFrames)
+                        .put("main_passes_60", hr.mainPasses60)
+                        .put("high_refresh_ready", hr.highRefreshReady)
+                        .put("fallback_reason", hr.fallbackReason ?: JSONObject.NULL)
+                }
+            } else null
+            val diagnostics = JSONObject()
+                .put("requested_hz", mode.fps)
+                .put("display_mode_hz", endDisplayModeHz)
+                .put("start_display_mode_hz", safeStartDisplayModeHz)
+                .put("main_frames", endMainFrames)
+                .put("extra_note_frames", endExtraNoteFrames)
+                .put("swapchain_gen_start", startSwapchainGen)
+                .put("swapchain_gen_end", endSwapchainGen)
+                .put("swapchain_changed", endSwapchainGen != startSwapchainGen)
+                .put("timing_ext", timingExt)
+                .put("timing_failed", timingFailed)
+                .put("dropped_meta_count", droppedMeta)
+            val jsonObj = JSONObject(header).put("source","vulkan").put("synthetic",false)
                 .put("assessment",summary.json())
+                .put("diagnostics",diagnostics)
                 .put("times_ns",JSONArray(metrics.times)).put("telemetry",samples)
-                .put("problems",issues).toString()
+                .put("problems",issues)
+            if (hrJson != null) jsonObj.put("high_refresh", hrJson)
+            val json = jsonObj.toString()
             val saved = write("latest.json",json)
             val linked = marker(start,if (saved && markerOK) "done" else "failed",header)
             val stat = if (metrics.complete)

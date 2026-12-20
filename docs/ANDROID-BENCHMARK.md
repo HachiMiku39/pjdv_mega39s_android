@@ -1,6 +1,12 @@
 # PJDV M39 Android · Ghost Rule 真机测试
 
-适用于预发布版 **0.1.0-preview10（versionCode 10）**。公开的 preview9 没有本次的计时入口。[原 Fold7 记录](https://github.com/HachiMiku39/pjdv_mega39s_android/blob/main/docs/FOLD7-PREVIEW9.md) 中的 59.93 FPS 来自 720p 演奏，59.72 FPS 来自 1080p PV。两组负载不同，均不参与本工具的对比。
+适用于预发布版 **0.1.0-preview12（versionCode 12）**，兼容 preview10 和 preview11 的跑分数据。公开的 preview9 没有本次的计时入口。[原 Fold7 记录](https://github.com/HachiMiku39/pjdv_mega39s_android/blob/main/docs/FOLD7-PREVIEW9.md) 中的 59.93 FPS 来自 720p 演奏，59.72 FPS 来自 1080p PV。两组负载不同，均不参与本工具的对比。
+
+## 120 Hz 实验与标准跑分
+
+标准对照请先关闭「音符与 UI 120 Hz（实验）」，使用 60 FPS 和默认滤镜。应用把高刷实验记录为 `ghost-rule-extreme-hr-v1`，标准测试为 `ghost-rule-extreme-v1`。桌面工具的常规采集与对比只接收标准测试，避免混合两种负载。
+
+在同一设备、同一块屏幕上用日版 1.0.9 复测。只切换高刷开关，保持演奏模式、画质、装备和采样区间一致。分开记录主画面、额外音符帧和实际显示的节奏。刷新率设置、主帧加额外帧的提交数都不能单独证明屏幕稳定显示 120 FPS。发生音符错位、闪烁或节奏变差时，关闭实验选项重测。
 
 ## 设备要求
 
@@ -10,8 +16,8 @@
 
 ## 选哪个 APK
 
-- **全新安装首选 `PJDV-M39-Android-0.1.0-preview10-integrated.apk`**，包名 `org.pjdv.android`。跑分和建议已内置，手机独立即可完成测试。
-- 公开 preview9 和本版签名不同。请保留旧版与存档，使用 `PJDV-M39-Android-0.1.0-preview10-sidecar.apk` 并排安装。在 PJDV M39 Bench（`org.pjdv.android.bench`）里重新选择游戏文件。已装 preview9-bench1 的用户请选择与当前包名相同的 APK 更新。
+- **全新安装首选 `PJDV-M39-Android-0.1.0-preview12-integrated.apk`**，包名 `org.pjdv.android`。跑分和建议已内置，手机独立即可完成测试。
+- 公开 preview9 和本版签名不同。请保留旧版与存档，使用 `PJDV-M39-Android-0.1.0-preview12-sidecar.apk` 并排安装。在 PJDV M39 Bench（`org.pjdv.android.bench`）里重新选择游戏文件。已装 preview10、preview11 或 preview9-bench1 的用户请选择与当前包名相同的 APK 更新。
 - 两份都含启动入口、独立 AutoPlay、采集、结果曲线和导出功能，均为 ARM64 调试构建。无需另装模拟器。三个设备统一使用相同 APK，记录测试的系统、驱动和游戏版本。
 
 ## 只用手机或平板
@@ -41,7 +47,7 @@ python3 tools/benchmark/bench.py capture -s PAD_SERIAL --device redmi-pad-mini -
 python3 tools/benchmark/bench.py report captures/*.json -o compare.html
 ```
 
-双击 compare.html 即可离线查看。可用图例勾选曲线、触摸或左右键查看每秒值。按版本、采集来源、渲染档与供电状态分组。支持 preview9-bench1 和 preview10 数据。手动导出的 APK JSON 同样可用 report 打开。合成数据有单独标识和分组，不能作真机证据。只使用已人工核验演奏流程的 JSON。不要把应用内部的 active.json 当作报告。
+双击 compare.html 即可离线查看。可用图例勾选曲线、触摸或左右键查看每秒值。按版本、采集来源、渲染档与供电状态分组。支持 preview9-bench1、preview10、preview11 和 preview12 的标准跑分数据。手动导出的 APK JSON 同样可用 report 打开。合成数据有单独标识和分组，不能作真机证据。只使用已人工核验演奏流程的 JSON。不要把应用内部的 active.json 当作报告。
 
 ## 指标与边界
 

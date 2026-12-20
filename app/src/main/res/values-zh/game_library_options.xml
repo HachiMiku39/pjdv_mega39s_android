@@ -13,4 +13,6 @@
     <string name="game_resolution_native">原分辨率</string>
     <string name="game_frame_target">帧率</string>
     <string name="game_fps_experimental">%1$d FPS（试验性）</string>
+    <string name="game_note_120hz_title">音符与 UI 120 Hz（实验）</string>
+    <string name="game_note_120hz_subtitle">保持 3D 与判定 60 Hz 不变，在 120 Hz 屏幕上独立合成运动音符半帧（仅 JP 1.0.9）</string>
 </resources>

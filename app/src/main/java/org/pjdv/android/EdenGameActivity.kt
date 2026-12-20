@@ -234,7 +234,10 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             setPadding(16, 8, 16, 8); setText(R.string.eden_checking)
         }
         frame.addView(label, FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-        perfHud = GamePerfHud(this)
+        perfHud = GamePerfHud(this).also {
+            it.setRequestedHz(renderMode.fps)
+            it.diagnosticMode = frameQa || benchmarking
+        }
         if (benchmarking) {
             val capture = GameBenchmark(this, output, renderMode) {
                 foldFeature?.state != FoldingFeature.State.HALF_OPENED && !isInMultiWindowMode
@@ -299,21 +302,45 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 // Native/720p use handheld 1×; 1080p uses native docked 1× to avoid 1.5× D32_FLOAT scaling failures on Adreno.
                 if (!GameDisplayBackend.configure(renderMode.height, renderMode.fps))
                     throw StartFailure(R.string.eden_resolution_failed)
+                val qaNote120 = runCatching {
+                    File(filesDir, "qa-note-120hz.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
+                }.getOrNull()
+                val note120On = renderMode.fps == 60 && when (qaNote120) {
+                    "1", "on", "true" -> true
+                    "0", "off", "false" -> false
+                    else -> GameRenderMode.readNote120Hz(getSharedPreferences("play_settings", 0))
+                }
+                val pacingOn = note120On || runCatching {
+                    File(filesDir, "qa-frame-pacing.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase() in setOf("1", "on", "true")
+                }.getOrDefault(false)
+                runCatching { GameDisplayBackend.setFramePacing(pacingOn) }
+                runCatching { GameDisplayBackend.setNote120Hz(note120On) }
+                val modeHz = output.display?.refreshRate ?: 0f
+                runCatching { GameDisplayBackend.setPhysicalRefreshHz(modeHz) }
+                Log.i("PJDVDisplay", "frame_pacing=$pacingOn note_120hz=$note120On target_fps=${renderMode.fps} mode_hz=$modeHz")
                 val docked = if (outputHeight == 1080) 1 else 0
                 val scale = 3
                 NativeConfig.setInt("backend", 1)
                 NativeConfig.setInt("use_docked_mode", docked)
                 NativeConfig.setInt("resolution_setup", scale)
-                // Eden ScalingFilter: Bilinear = 1, Catmull-Rom bicubic = 2.
-                NativeConfig.setInt("scaling_filter", if (renderMode.height == 720) 2 else 1)
+                // Eden ScalingFilter: Bilinear = 1, Catmull-Rom bicubic = 2, Fsr = 6.
+                val filterOverride = runCatching {
+                    File(filesDir, "qa-scaling-filter.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
+                }.getOrNull()
+                val scalingFilter = when {
+                    renderMode.height == 720 && filterOverride == "fsr" -> 6
+                    renderMode.height == 720 && filterOverride == "bilinear" -> 1
+                    renderMode.height == 720 -> 2
+                    else -> 1
+                }
+                NativeConfig.setInt("scaling_filter", scalingFilter)
                 NativeConfig.setBoolean("use_speed_limit", true)
                 NativeConfig.setShort("speed_limit", 100)
                 if (NativeConfig.getInt("backend", false) != 1 ||
                     NativeConfig.getInt("use_docked_mode", false) != docked ||
                     NativeConfig.getInt("language_index", false) != languageIndex ||
                     NativeConfig.getInt("resolution_setup", false) != scale ||
-                    (benchmarking && NativeConfig.getInt("scaling_filter", false) !=
-                        (if (renderMode.height == 720) 2 else 1)) ||
+                    (benchmarking && NativeConfig.getInt("scaling_filter", false) != scalingFilter) ||
                     !NativeConfig.getBoolean("use_speed_limit", false) ||
                     NativeConfig.getShort("speed_limit", false).toInt() != 100)
                     throw StartFailure(R.string.eden_resolution_failed)
@@ -381,6 +408,16 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             reconcile()
             val active = (frameQa || perfHud.enabledForPlayer) && coreStarted && foreground &&
                     !stopping && NativeLibrary.isRunning() && !NativeLibrary.isPaused()
+            if (active && foreground) {
+                val trigger = File(filesDir, "qa-draw-probe.trigger")
+                if (trigger.isFile && trigger.delete()) {
+                    runCatching { GameDisplayBackend.armDrawProbe() }
+                }
+                val noteTrigger = File(filesDir, "qa-note-probe.trigger")
+                if (noteTrigger.isFile && noteTrigger.delete()) {
+                    runCatching { GameDisplayBackend.armNoteProbe() }
+                }
+            }
             perfHud.sampleIfDue(active, frameQa)
             if (runningCall) handler.postDelayed(this, 150)
         }
@@ -439,6 +476,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         surfaceHeight=height
         input.outputHeight=height
         surface=holder.surface
+        if (prepared) runCatching { GameDisplayBackend.setPhysicalRefreshHz(output.display?.refreshRate ?: 0f) }
         reconcile()
     }
     override fun surfaceDestroyed(holder: SurfaceHolder) {

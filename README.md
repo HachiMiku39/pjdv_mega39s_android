@@ -10,6 +10,20 @@ PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用�
 - Android 9（API 28）或更高版本、ARM64 和 Vulkan。
 - **华为设备需要使用卓易通。** 我们尚未在华为设备上测试，无法保证安装成功或游戏能正常运行。
 
+## Android 0.1.0-preview12
+
+- 选择 60 FPS 后，可在显示设置中开启「音符与 UI 120 Hz（实验）」。此功能默认关闭，仅适用于日版 1.0.9。它在两帧之间为移动音符补绘画面，3D 场景仍以 60 FPS 为目标，音频、谱面计时和判定规则保持不变。
+- 切到 30 FPS 后自动停用高刷合成。性能面板区分主帧和额外音符帧，跑分单独记录高刷测试。高刷屏不保证实际呈现 120 FPS，遇到卡顿或音符异常时可关闭该选项。
+- 启动时自动检查 GitHub 更新。可查看中英文更新说明、下载当前版本对应的 APK，或选「稍后再说」。离线时也能启动。
+
+## Android 0.1.0-preview11（本地测试版）
+
+每次打开 PJDV M39，应用都会在后台检查 GitHub 上是否有新版本。网络不可用时仍可照常启动游戏。
+
+- 有更新时，弹窗会显示该版本 README 中的更新内容，可切换中文和英文。
+- 点「下载 APK」会打开当前安装版本对应的 GitHub 下载链接。普通版和并排版分别更新，安装由你确认。
+- 点「稍后再说」即可继续使用当前版本。随时可以在「设备」页点「检查更新」。
+
 ## Android 0.1.0-preview10
 
 **跑分已集成到 PJDV M39。** 只需安装一个 APK，手机上就能查看建议分辨率与帧率。桌面与启动页使用和 iOS、macOS 相同的图标原图。
@@ -49,11 +63,11 @@ Fold7 外屏实测与采样方法见[《ゴーストルール》测试记录](do
 
 ## 安装
 
-1. 全新安装选 `PJDV-M39-Android-0.1.0-preview10-integrated.apk`。已装 preview9-bench1 时，选和当前包名一致的版本。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview10-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
+1. 全新安装选 `PJDV-M39-Android-0.1.0-preview12-integrated.apk`。从 preview10 或 preview9-bench1 首次升级需要手动下载并安装。已装 preview10 或本地 preview11 时，选和当前包名一致的版本覆盖安装。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview12-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
 2. 在 Android 文件管理器中打开 APK 安装。以下 ADB 命令仅适用于集成版。请连接一台已授权的设备，在下载目录执行。跑分采集脚本不会代为安装应用。
 
 ```sh
-adb -d install -r PJDV-M39-Android-0.1.0-preview10-integrated.apk
+adb -d install -r PJDV-M39-Android-0.1.0-preview12-integrated.apk
 adb -d shell am start -n org.pjdv.android/org.pjdv.android.MainActivity
 ```
 

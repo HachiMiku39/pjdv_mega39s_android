@@ -23,4 +23,6 @@
     <string name="bench_insufficient">有效呈现数据不足，暂不推荐档位。保留当前设置。</string>
     <string name="bench_hardware">建议最低配置为骁龙 8 Gen 2 或同等性能的芯片。较低配置也可以尝试跑分。</string>
     <string name="bench_prior">本轮 1080p 未达标。此屏幕最近一小时内的 720p 测试已达到 60 FPS 稳定性目标。</string>
+    <string name="bench_metric_avg">平均 FPS</string>
+    <string name="bench_metric_worst">最慢 5 秒</string>
 </resources>
