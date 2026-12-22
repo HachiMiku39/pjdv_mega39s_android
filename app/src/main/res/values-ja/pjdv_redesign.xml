@@ -44,7 +44,7 @@
     <string name="mod_section_active">有効</string>
     <string name="mod_section_disabled">無効</string>
     <string name="mod_empty_title">Mod がありません</string>
-    <string name="mod_empty_body">アプリ内ブラウザーで GameBanana から直接ダウンロードするか、romfs/ を含む Switch 用 ZIP / フォルダーを読み込んでください。</string>
+    <string name="mod_empty_body">GameBanana から直接ダウンロードするか、romfs/ を含む Switch 用の ZIP、RAR またはフォルダーを読み込んでください。</string>
     <string name="mod_meta">%1$d ファイル · %2$s</string>
     <string name="mod_cat_song">楽曲</string>
     <string name="mod_cat_module">衣装</string>
@@ -53,7 +53,7 @@
     <string name="mod_cat_pack">パック</string>
     <string name="mod_delete">削除</string>
     <string name="mod_delete_title">Mod を削除しますか？</string>
-    <string name="mod_delete_message">「%1$s」を PJDV から削除します。元のファイルは削除されません。</string>
+    <string name="mod_delete_message">「%1$s」を PJDV から削除しますか？元の圧縮ファイルやフォルダーは残ります。</string>
     <string name="mod_deleted">「%1$s」を削除しました。</string>
     <string name="cancel">キャンセル</string>
 
@@ -68,7 +68,8 @@
     <string name="mod_dl_started_banner">ダウンロード開始：%1$s</string>
     <string name="mod_dl_view_progress">進捗を見る</string>
     <string name="mod_dl_active_badge">DL中 %1$d</string>
-    <string name="mod_dl_unsupported_archive">直接インストールできるのは ZIP 形式のみです（ファイル：%1$s）。</string>
+    <string name="mod_dl_unsupported_archive">ZIP または RAR 形式の Mod を選択してください。</string>
+    <string name="mod_rar_invalid">この RAR は開けません。破損、暗号化、分割、リンクのない単一の RAR4 または RAR5 を選択してください。</string>
     <string name="mod_browser_title">GameBanana · MEGA39’s</string>
     <string name="mod_browser_close">閉じる</string>
     <string name="mod_browser_back">戻る</string>

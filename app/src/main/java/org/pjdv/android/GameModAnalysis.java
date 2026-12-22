@@ -183,7 +183,30 @@ public final class GameModAnalysis {
                     return FileVisitResult.CONTINUE;
                 }
             });
-        }else try(ZipFile zip=new ZipFile(source.toFile())){return inspect(zip);}
+        }else try(BufferedInputStream in=new BufferedInputStream(Files.newInputStream(source), 64 * 1024)){
+            if (!GameModArchive.isRar(in)) {
+                try (ZipFile zip = new ZipFile(source.toFile())) { return inspect(zip); }
+            }
+            byte[] buffer = new byte[64 * 1024];
+            GameModArchive.visit(in, (name, dir, size, crc, opener) -> {
+                scan.add(name, dir, size);
+                if (dir) return;
+                try (InputStream data = opener.open()) {
+                    if (config(name)) {
+                        byte[] metadata = readConfig(data);
+                        if (metadata.length != size) throw new GameModArchive.InvalidRar("Incomplete config");
+                        scan.config(name, metadata);
+                    } else {
+                        long bytes = 0;
+                        for (int n; (n = data.read(buffer)) != -1; ) {
+                            bytes += n;
+                            if (bytes > size) throw new GameModArchive.InvalidRar("Invalid entry size");
+                        }
+                        if (bytes != size) throw new GameModArchive.InvalidRar("Incomplete RAR entry");
+                    }
+                }
+            });
+        }
         return scan.finish();
     }
     static GameModAnalysis inspect(ZipFile zip)throws IOException{

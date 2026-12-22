@@ -1,7 +1,7 @@
 <resources>
     <string name="mod_library">Mod 管理</string>
-    <string name="mod_import_hint">ZIP または展開済みのフォルダーを選択してください。対応する Switch 用リソースは次回のゲーム起動から有効になります。</string>
-    <string name="mod_choose_zip">ZIP を選択</string>
+    <string name="mod_import_hint">ZIP、RAR または展開済みのフォルダーを選択してください。対応する Switch 用リソースは次回のゲーム起動から有効になります。</string>
+    <string name="mod_choose_zip">ZIP / RAR</string>
     <string name="mod_choose_folder">フォルダーを選択</string>
     <string name="mod_installed">インストール済み</string>
     <string name="mod_enabled_next">%1$s を有効にしました。次の起動から適用されます。</string>

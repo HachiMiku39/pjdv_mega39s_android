@@ -9,26 +9,23 @@ import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import java.io.*;
 import java.util.*;
-import java.util.zip.ZipFile;
 
 /** Access packages in place through the system document picker; writes only into GameModStore. */
 public final class GameModDocuments {
     private GameModDocuments() {}
-    public static String installZip(GameModStore store, Context context, Uri uri, String name) throws IOException {
+    public static String installArchive(GameModStore store, Context context, Uri uri, String name) throws IOException {
         ContentResolver resolver=context.getContentResolver();
         ParcelFileDescriptor descriptor;
         try { descriptor=resolver.openFileDescriptor(uri,"r"); }
         catch(FileNotFoundException unavailable){ descriptor=null; }
-        try(ParcelFileDescriptor fd=descriptor){
-            if(fd!=null){
-                ZipFile zip=null;
-                try{zip=new ZipFile("/proc/self/fd/"+fd.getFd());}
-                catch(IOException notSeekable){/* Cloud providers can supply a pipe. */}
-                if(zip!=null)try(ZipFile owned=zip){return store.installZip(name,owned);}
+        if(descriptor!=null){
+            try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(descriptor)){
+                File file=descriptor.getStatSize() >= 0 ? new File("/proc/self/fd/"+descriptor.getFd()) : null;
+                return store.installArchive(name,in,file);
             }
         }
         try(InputStream in=resolver.openInputStream(uri)){
-            if(in==null)throw new IOException("Cannot open the selected Mod ZIP");
+            if(in==null)throw new IOException("Cannot open the selected Mod archive");
             return store.install(name,in);
         }
     }

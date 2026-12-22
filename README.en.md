@@ -10,6 +10,12 @@ PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39�
 - Android 9 (API 28) or later, ARM64 and Vulkan.
 - **Huawei devices require 卓易通.** We have not tested on Huawei devices and cannot guarantee that the app will install or run.
 
+## Android 0.1.0-preview13
+
+- The Mod Center now opens the Mega Mix+ mod list on GameBanana.
+- Install ZIP or single-volume RAR4 and RAR5 packs from the file picker or built-in browser. The app streams extraction and checks compatibility without an external unpacker.
+- Encrypted, split, damaged or linked RAR archives are rejected. The app distinguishes PC packs that need conversion from those that require Windows plugins.
+
 ## Android 0.1.0-preview12
 
 - Select 60 FPS to reveal the experimental 120 Hz notes and UI switch in display settings. It defaults to off and supports Japanese game version 1.0.9 only. Moving notes can be redrawn between main frames. The 3D scene still targets 60 FPS. Audio, chart timing and judgement stay unchanged.
@@ -46,16 +52,16 @@ See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for resul
 
 - The 1080p option uses the docked 1× rendering configuration. Native and 720p modes offer 30 or 60 FPS targets. 1080p/60 remains experimental.
 - With the supported Japanese 1.0.9 save layout, fresh profiles unlock song difficulties, outfits and accessories and skip the introductory tutorial. Existing profiles keep scores and receive a one-time `sys.dat.unlock-backup-v1` backup before changes.
-- Browse GameBanana in the Mod Center, track downloads and install compatible ZIPs. You can enable, disable, verify or remove packs, or start with mods disabled. [Mega Mix+ mod directory](https://gamebanana.com/games/16522)
+- Browse GameBanana in the Mod Center, track downloads and install compatible ZIP or RAR archives. You can enable, disable, verify or remove packs, or start with mods disabled. [Mega Mix+ mod directory](https://gamebanana.com/mods/games/16522)
 - Switch virtual controller vibration on or off in the launcher or in-game menu. The Material 3 launcher supports two-pane foldable layouts and tabletop mode.
 - The launcher starts in English. Choose English, Simplified Chinese, Traditional Chinese or Japanese in settings. The Japanese game uses Japanese when English is selected.
 
 ## Install and play
 
-1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview12-integrated.apk`. If you use preview10 or preview9-bench1, download this first upgrade manually and match your current package ID. Local preview11 users should also match the package ID. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview12-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
+1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview13-integrated.apk`. If you use preview10 or preview9-bench1, download this first upgrade manually and match your current package ID. For preview11 or preview12, use the APK matching your installed edition. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview13-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
 2. In the launcher, open the game files screen and select your own Japanese MEGA39’s XCI and `prod.keys` through the Android file picker. Keep the XCI available at its selected location.
 3. Choose native resolution, 720p or 1080p, and a 30 or 60 FPS target. 1080p/60 is experimental. Open the controller editor to move and resize individual controls. During play, the on-screen menu toggles the controller and performance overlay independently.
-4. The Mod manager accepts compatible ZIP files and unpacked folders. It detects conflicts and reports packages that require PC-to-Switch conversion. AutoPlay for the verified Japanese 1.0.9 build uses an isolated save. Google Sans with Noto CJK fallback can supply glyphs for lyrics, song titles and costume names.
+4. The Mod manager accepts ZIP, single-volume RAR4/RAR5 and extracted folders. Encrypted, split or linked RAR archives are unsupported. It detects conflicts and reports packages that require PC-to-Switch conversion. AutoPlay for the verified Japanese 1.0.9 build uses an isolated save. Google Sans with Noto CJK fallback can supply glyphs for lyrics, song titles and costume names.
 
 ## Validation and development
 

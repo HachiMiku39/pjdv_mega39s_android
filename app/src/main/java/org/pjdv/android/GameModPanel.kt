@@ -33,7 +33,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
-import java.util.zip.ZipFile
 
 internal enum class ModDownloadState {
     DOWNLOADING,
@@ -108,11 +107,17 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
             } catch (e: GameModAnalysis.Problem) {
                 error = problemMessage(e)
             } catch (e: Exception) {
-                error = e.localizedMessage ?: e.javaClass.simpleName
+                error = archiveMessage(e)
             } finally {
                 busy = false
             }
         }
+    }
+
+    private fun archiveMessage(e: Exception): String = when (e) {
+        is GameModArchive.UnknownFormat -> getApplication<Application>().getString(R.string.mod_dl_unsupported_archive)
+        is GameModArchive.InvalidRar -> getApplication<Application>().getString(R.string.mod_rar_invalid)
+        else -> e.localizedMessage ?: e.javaClass.simpleName
     }
 
     private fun problemMessage(e: GameModAnalysis.Problem): String {
@@ -133,7 +138,7 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
             val displayName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else null
             } ?: throw IOException("Cannot read package name")
-            GameModDocuments.installZip(store, getApplication<Application>(), uri, displayName)
+            GameModDocuments.installArchive(store, getApplication<Application>(), uri, displayName)
         }
         store.enable(name, true)
         "IMPORT:$name"
@@ -224,7 +229,8 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
                     val resolvedMime = conn.contentType ?: mimeType
                     val resolvedName = URLUtil.guessFileName(currentUrl, resolvedDisp, resolvedMime)
                         .ifBlank { initialName }
-                    val total = conn.contentLengthLong.takeIf { it > 0L } ?: contentLength
+                    val expected = conn.contentLengthLong
+                    val total = expected.takeIf { it > 0L } ?: contentLength
 
                     withContext(Dispatchers.Main) {
                         updateTask(id) { it.copy(fileName = resolvedName, totalBytes = total) }
@@ -250,6 +256,7 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
                                     }
                                 }
                             }
+                            if (expected >= 0 && expected != copied) throw IOException("Incomplete Mod download")
                             val finalBytes = copied
                             withContext(Dispatchers.Main) {
                                 updateTask(id) {
@@ -263,21 +270,11 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
 
-                    // Verify ZIP magic bytes (PK\x03\x04) before handing to GameModStore.
-                    val isZip = tempFile.length() >= 4 && tempFile.inputStream().use {
-                        val h = ByteArray(4)
-                        it.read(h) == 4 && h[0] == 0x50.toByte() && h[1] == 0x4b.toByte()
-                    }
-                    if (!isZip) {
-                        throw IOException(getApplication<Application>().getString(R.string.mod_dl_unsupported_archive, resolvedName))
-                    }
-
+                    ensureActive()
                     var installedName: String? = null
                     var activated = false
                     val updatedList = EdenDiagnosticRun.acquireOrdinary(root).use {
-                        ZipFile(tempFile).use { zip ->
-                            installedName = store.installZip(resolvedName, zip)
-                        }
+                        installedName = store.installArchive(resolvedName, tempFile)
                         try {
                             store.enable(installedName!!, true)
                             activated = true
@@ -309,7 +306,7 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
                     updateTask(id) { it.copy(state = ModDownloadState.FAILED, error = msg) }
                 }
             } catch (e: Exception) {
-                val msg = e.localizedMessage ?: e.javaClass.simpleName
+                val msg = archiveMessage(e)
                 withContext(Dispatchers.Main) {
                     updateTask(id) { it.copy(state = ModDownloadState.FAILED, error = msg) }
                 }

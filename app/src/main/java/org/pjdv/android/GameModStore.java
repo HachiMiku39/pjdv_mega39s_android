@@ -53,7 +53,7 @@ public final class GameModStore {
     }
 
     private static String label(String value) throws IOException {
-        String name = value.trim().replaceFirst("(?i)\\.zip$", "").trim();
+        String name = value.trim().replaceFirst("(?i)\\.(?:zip|rar)$", "").trim();
         if (name.isEmpty() || name.startsWith(".") || name.length() > 96
                 || name.matches(".*[\\\\/:\\p{Cntrl}].*")) throw new IOException("Invalid package name");
         return name;
@@ -110,16 +110,35 @@ public final class GameModStore {
     @FunctionalInterface interface Contents { void visit(Visitor visitor) throws IOException; }
 
     public String install(String name, InputStream input) throws IOException {
-        try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(input))) {
-            return install(name, visitor -> {
-                ZipEntry entry;
-                while ((entry = zip.getNextEntry()) != null) {
-                    // Reading to the end verifies the ZIP CRC and accounts for discarded stream entries.
-                    visitor.file(entry.getName(), entry.isDirectory(), entry.getSize(), entry.getCrc(), () -> new FilterInputStream(zip) {
-                        @Override public void close() { /* owned by the outer ZIP stream */ }
-                    });
-                }
-            }, true);
+        return installArchive(name, input, null);
+    }
+
+    String installArchive(String name, File file) throws IOException {
+        return installArchive(name, new FileInputStream(file), file);
+    }
+
+    String installArchive(String name, InputStream input, File seekable) throws IOException {
+        try (BufferedInputStream buffered = new BufferedInputStream(input, 64 * 1024)) {
+            if (GameModArchive.isRar(buffered)) {
+                return install(name, visitor -> GameModArchive.visit(buffered, visitor), true);
+            }
+            if (seekable != null) {
+                ZipFile zip = null;
+                try { zip = new ZipFile(seekable); }
+                catch (FileNotFoundException unavailable) { /* Provider has no reopenable file. */ }
+                if (zip != null) try (ZipFile owned = zip) { return installZip(name, owned); }
+            }
+            try (ZipInputStream zip = new ZipInputStream(buffered)) {
+                return install(name, visitor -> {
+                    ZipEntry entry;
+                    while ((entry = zip.getNextEntry()) != null) {
+                        // Reading to the end verifies the ZIP CRC and accounts for discarded stream entries.
+                        visitor.file(entry.getName(), entry.isDirectory(), entry.getSize(), entry.getCrc(), () -> new FilterInputStream(zip) {
+                            @Override public void close() { /* owned by the outer ZIP stream */ }
+                        });
+                    }
+                }, true);
+            }
         }
     }
 
@@ -179,8 +198,9 @@ public final class GameModStore {
                     try (InputStream input = opener.open();
                          OutputStream output = target == null ? null : Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
                         for (int n; (n = input.read(buffer)) != -1; ) {
-                            if (dir) throw new IOException("Invalid ZIP directory");
+                            if (dir) throw new IOException("Invalid archive directory");
                             total[0] += n; read += n;
+                            if (size >= 0 && read > size) throw new IOException("Invalid Mod entry size");
                             if (total[0] > LIMIT) throw new IOException("Mod exceeds import limit");
                             if (output != null) {
                                 if (written[0] >= nextSpaceCheck[0]) {

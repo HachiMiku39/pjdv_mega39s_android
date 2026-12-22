@@ -26,7 +26,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-internal const val GAMEBANANA_M39_URL = "https://gamebanana.com/games/8022"
+internal const val GAMEBANANA_M39_URL = "https://gamebanana.com/mods/games/16522"
 
 /**
  * Full-screen Material 3 built-in Chromium (WebView) browser for browsing GameBanana

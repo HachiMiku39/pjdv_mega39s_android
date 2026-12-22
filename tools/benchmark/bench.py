@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PJDV M39 preview12. Standard library only. No device-side commands that write."""
+"""PJDV M39 preview13. Standard library only. No device-side commands that write."""
 import argparse
 import json
 import math
@@ -109,7 +109,7 @@ def check_profile(raw):
         require(ratio < 1.6, "inner display aspect mismatch")
     if raw["panel"] == "cover":
         require(ratio >= 2, "cover display aspect mismatch")
-    require(raw.get("app") in ("0.1.0-preview12", "0.1.0-preview11", "0.1.0-preview10", "0.1.0-preview9-bench1"), "wrong APK build")
+    require(raw.get("app") in ("0.1.0-preview13", "0.1.0-preview12", "0.1.0-preview11", "0.1.0-preview10", "0.1.0-preview9-bench1"), "wrong APK build")
 
 
 def device_match(meta, label, panel, height):
@@ -391,7 +391,7 @@ def synthetic(i, height=720):
     telemetry = [dict(s=s+.08, battery_c=round(29 + i + (s-24)/46 + rng.random()*.2, 1),
                       rss_mib=round(2010+i*70+45*math.sin(s/20)+rng.random()*14),
                       plugged=False) for s in range(24,214)]
-    return dict(PROFILE, app="0.1.0-preview12", model=("SM-F966" if label == "fold7" else "")+"DEMO",
+    return dict(PROFILE, app="0.1.0-preview13", model=("SM-F966" if label == "fold7" else "")+"DEMO",
                 device=label, panel=panel, source="synthetic", synthetic=True, problems=[],
                 render_px=[height*16//9,height], filter="catmull-rom" if height == 720 else "bilinear",
                 display_px=[[2880, 1440], [2520,1080], [2160,1968], [3000,1880]][i],

@@ -5,8 +5,8 @@
     <string name="core_play_game">Play MEGA39’s</string>
     <string name="core_resolution">Vulkan rendering scale</string>
     <string name="core_switch_mods">Switch mods</string>
-    <string name="core_mod_hint">Select a ZIP with a romfs folder, then turn it on for the next game session.</string>
-    <string name="core_import_mod">Import mod ZIP</string>
+    <string name="core_mod_hint">Select a ZIP / RAR with a romfs folder, then turn it on for the next game session.</string>
+    <string name="core_import_mod">Import mod ZIP / RAR</string>
     <string name="core_mod_error">Mod: %1$s</string>
     <string name="core_module_version">Embedded Eden %1$s · Vulkan</string>
     <string name="core_module_check">Check for core updates</string>

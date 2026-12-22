@@ -1,8 +1,10 @@
 # PJDV M39 Android 开发交接
 
-**本地源码为 `v0.1.0-preview12`，versionCode 12。** [早期设计建议 · 实际帧率、Vulkan 超分与 120 Hz 音符实验](docs/GEMINI-ANDROID-120HZ.md)
+**本地源码为 `v0.1.0-preview13`，versionCode 13。** [早期设计建议 · 实际帧率、Vulkan 超分与 120 Hz 音符实验](docs/GEMINI-ANDROID-120HZ.md)
 
-本版已加入日版 1.0.9 的音符高刷实验。仅 60 FPS 档可用。请按[跑分说明](docs/ANDROID-BENCHMARK.md)分别采集普通和高刷演奏，记录主帧及额外帧，补充真机结果。
+Mod 中心使用 GameBanana 的 Mega Mix+ 模组列表。Android 的本地选择和网页下载共用 ZIP 与单卷 RAR4／RAR5 安装流程。见 [RAR 回归测试](tests/mod-archives/README.md)。
+
+上一版已加入日版 1.0.9 的音符高刷实验。仅 60 FPS 档可用。请按[跑分说明](docs/ANDROID-BENCHMARK.md)分别采集普通和高刷演奏，记录主帧及额外帧，补充真机结果。
 
 集成版包名为 `org.pjdv.android`，并排版为 `org.pjdv.android.bench`。公开 preview9 的签名与本版不同，已有用户应安装并排版。preview9-bench1 用户可升级对应包名。 Android 使用随 APK 一起编译的 Eden 核心与 Vulkan 后端。Apple 版可供比较玩法、输入和界面行为。[Android Release](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Apple 版](https://github.com/HachiMiku39/pjdv_mega39s_ios)
 

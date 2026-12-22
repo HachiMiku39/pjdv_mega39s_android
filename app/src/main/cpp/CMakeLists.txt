@@ -43,3 +43,13 @@ target_include_directories(pjdv_bootstrap PRIVATE "${PJDV_GUEST_DEPS}/include")
 target_compile_features(pjdv_bootstrap PRIVATE cxx_std_17)
 target_link_options(pjdv_bootstrap PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL")
 target_link_libraries(pjdv_bootstrap PRIVATE pjdv_preview "${PJDV_GUEST_DEPS}/lib/libunicorn.a" m log)
+
+# Compile only the bundled RAR readers. libarchive never writes to the filesystem.
+set(MOD_RAR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/ModRAR")
+file(GLOB mod_rar_sources CONFIGURE_DEPENDS "${MOD_RAR_DIR}/src/archive*.c")
+add_library(pjdv_rar SHARED ModRar.c ${mod_rar_sources})
+target_compile_definitions(pjdv_rar PRIVATE PLATFORM_CONFIG_H="android_config.h")
+target_include_directories(pjdv_rar PRIVATE "${MOD_RAR_DIR}" "${MOD_RAR_DIR}/include" "${MOD_RAR_DIR}/src")
+target_compile_options(pjdv_rar PRIVATE -fvisibility=hidden -Werror=implicit-function-declaration)
+target_link_options(pjdv_rar PRIVATE "-Wl,-z,max-page-size=16384")
+target_link_libraries(pjdv_rar PRIVATE z)

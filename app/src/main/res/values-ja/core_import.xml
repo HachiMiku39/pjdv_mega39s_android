@@ -5,8 +5,8 @@
     <string name="core_play_game">ゲームを開始</string>
     <string name="core_resolution">Vulkan 描画倍率</string>
     <string name="core_switch_mods">Switch 用 Mod</string>
-    <string name="core_mod_hint">romfs フォルダーを含む ZIP を選んで有効にすると、次のゲーム起動時に反映されます。</string>
-    <string name="core_import_mod">Mod ZIP を読み込む</string>
+    <string name="core_mod_hint">romfs フォルダーを含む ZIP / RAR を選んで有効にすると、次のゲーム起動時に反映されます。</string>
+    <string name="core_import_mod">Mod ZIP / RAR を読み込む</string>
     <string name="core_mod_error">Mod の処理に失敗しました：%1$s</string>
     <string name="core_module_version">内蔵 Eden %1$s · Vulkan</string>
     <string name="core_module_check">コアの更新を確認</string>

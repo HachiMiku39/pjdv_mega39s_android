@@ -4,8 +4,8 @@ import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val PREVIOUS = "0.1.0-preview11"
-private const val CURRENT = "0.1.0-preview12"
+private const val PREVIOUS = "0.1.0-preview12"
+private const val CURRENT = "0.1.0-preview13"
 private const val BENCH = "0.1.0-preview9-bench1"
 
 private fun release(version: String, edition: String = "integrated", draft: Boolean = false,
@@ -22,13 +22,13 @@ private fun release(version: String, edition: String = "integrated", draft: Bool
 private fun feed(vararg items: JSONObject) = JSONArray().apply { items.forEach { put(it) } }.toString()
 
 fun main(args: Array<String>) {
-    val shuffled = feed(release(BENCH),release(CURRENT),release(PREVIOUS),release("0.1.0-preview13","sidecar"))
+    val shuffled = feed(release(BENCH),release(CURRENT),release(PREVIOUS),release("0.1.0-preview14","sidecar"))
     val normal = checkNotNull(ReleaseParser.latest(shuffled,PREVIOUS,false))
     check(normal.tag == "v$CURRENT" && normal.apk.endsWith("-integrated.apk"))
     check(ReleaseParser.latest(shuffled,CURRENT,false) == null)
     check(ReleaseParser.latest(shuffled,"0.2.0",true) == null)
     val side = checkNotNull(ReleaseParser.latest(shuffled,CURRENT,true))
-    check(side.tag == "v0.1.0-preview13" && side.download.endsWith("-sidecar.apk"))
+    check(side.tag == "v0.1.0-preview14" && side.download.endsWith("-sidecar.apk"))
     check(ReleaseParser.latest(feed(release(BENCH)),"0.1.0-preview9",false)?.tag == "v$BENCH")
     check(ReleaseParser.latest(feed(release(BENCH),release(PREVIOUS)),BENCH,false)?.tag == "v$PREVIOUS")
     check(ReleaseParser.latest(feed(release("0.1.0"),release("0.1.0-rc20")),CURRENT,false)?.tag == "v0.1.0")
@@ -38,7 +38,7 @@ fun main(args: Array<String>) {
         release("0.6.0/../../bad"),release("0.7.0","sidecar"),release("0.8.0","test"),JSONObject())
     check(ReleaseParser.latest(unsafe,PREVIOUS,false) == null)
     check(runCatching { ReleaseParser.latest("<html>",CURRENT,false) }.isFailure)
-    check(ReleaseParser.notes("## Android 0.1.0-preview120\nwrong",normal.tag) == null)
+    check(ReleaseParser.notes("## Android 0.1.0-preview130\nwrong",normal.tag) == null)
     check(ReleaseParser.notes("## Android $CURRENT\n\n## Older\nwrong",normal.tag) == null)
     check(ReleaseParser.notes("## Android v$CURRENT\r\n**OK** [name](https://example.org)\r\n## Other\r\nX",
         normal.tag) == "OK name")
@@ -48,8 +48,8 @@ fun main(args: Array<String>) {
         val content = File(path).readText()
         val notes = checkNotNull(ReleaseParser.notes(content,normal.tag))
         val expected = content.substringAfter("## Android $CURRENT\n").substringBefore("\n## ").trim()
-        check(notes == expected && notes.contains(if (cn) "稍后再说" else "Later"))
-        check(!notes.contains("preview10"))
+        check(notes == expected && notes.contains("RAR5") && notes.contains("GameBanana"))
+        check(!notes.contains("120 Hz"))
     }
     println("PASS local version ordering, edition selection, invalid releases and both README sections")
     if ("--live" in args) {
@@ -57,9 +57,9 @@ fun main(args: Array<String>) {
         val revalidated = ReleaseHttp.fetch(RELEASES_FEED,data)
         println("GitHub feed ETag present=${data.etag != null}, HTTP 304=${data === revalidated}")
         for (isSide in listOf(false,true)) {
-            val r = checkNotNull(ReleaseParser.latest(revalidated.body,BENCH,isSide))
+            val r = checkNotNull(ReleaseParser.latest(revalidated.body,PREVIOUS,isSide))
             check(r.apk.endsWith(if (isSide) "-sidecar.apk" else "-integrated.apk"))
-            println("GitHub upgrade from $BENCH: ${r.apk}")
+            println("GitHub upgrade from $PREVIOUS: ${r.apk}")
             if (!isSide) for (cn in listOf(true,false)) {
                 val body = ReleaseHttp.fetch(r.readme(cn)).body
                 val section = checkNotNull(ReleaseParser.notes(body,r.tag))

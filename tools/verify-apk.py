@@ -55,7 +55,7 @@ def main():
     subprocess.run([build_tools / "apksigner", "verify", "--verbose", apk], check=True)
     subprocess.run([build_tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
     with ZipFile(apk) as archive:
-        required = {"lib/arm64-v8a/libpjdv_preview.so", "lib/arm64-v8a/libpjdv_bootstrap.so",
+        required = {"lib/arm64-v8a/libpjdv_rar.so", "lib/arm64-v8a/libpjdv_preview.so", "lib/arm64-v8a/libpjdv_bootstrap.so",
                     "lib/arm64-v8a/libyuzu-android.so"}
         for locale in ("ja", "en", "ko", "zh-Hans", "zh-Hant"):
             with archive.open(f"assets/font-recipes/{locale}.pfnz") as font:
@@ -64,6 +64,9 @@ def main():
         for license_name in ("GoogleSans-OFL.txt", "NotoSansCJK-OFL.txt"):
             if f"assets/licenses/{license_name}" not in archive.namelist():
                 raise ValueError(f"Missing font license {license_name}")
+        if archive.read("assets/licenses/libarchive.txt") != (Path(__file__).resolve().parents[1] /
+                "third_party/ModRAR/COPYING").read_bytes():
+            raise ValueError("Missing or incorrect libarchive license")
         if "assets/licenses/Eden-GPL3.txt" not in archive.namelist():
             raise ValueError("Missing embedded Eden core license")
         for entry in archive.infolist():

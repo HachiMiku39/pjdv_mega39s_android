@@ -44,7 +44,7 @@
     <string name="mod_section_active">Active</string>
     <string name="mod_section_disabled">Disabled</string>
     <string name="mod_empty_title">No mods installed</string>
-    <string name="mod_empty_body">Browse GameBanana in-app or import a Switch LayeredFS ZIP / folder containing romfs/. Compatible packs activate automatically.</string>
+    <string name="mod_empty_body">Browse GameBanana or import a Switch LayeredFS ZIP, RAR or folder containing romfs/. Compatible packs activate automatically.</string>
     <string name="mod_meta">%1$d files · %2$s</string>
     <string name="mod_cat_song">Song</string>
     <string name="mod_cat_module">Costume</string>
@@ -53,7 +53,7 @@
     <string name="mod_cat_pack">Pack</string>
     <string name="mod_delete">Remove</string>
     <string name="mod_delete_title">Remove mod?</string>
-    <string name="mod_delete_message">Remove “%1$s” from PJDV? Your original ZIP or folder will not be affected.</string>
+    <string name="mod_delete_message">Remove “%1$s” from PJDV? Your original archive or folder will not be affected.</string>
     <string name="mod_deleted">Removed “%1$s”.</string>
     <string name="cancel">Cancel</string>
 
@@ -68,7 +68,8 @@
     <string name="mod_dl_started_banner">Downloading “%1$s”</string>
     <string name="mod_dl_view_progress">View progress</string>
     <string name="mod_dl_active_badge">%1$d downloading</string>
-    <string name="mod_dl_unsupported_archive">Only ZIP archives can be installed directly (received: %1$s).</string>
+    <string name="mod_dl_unsupported_archive">Choose a ZIP or RAR mod archive.</string>
+    <string name="mod_rar_invalid">Cannot open this RAR. Use an intact, single-volume RAR4 or RAR5 without a password or links.</string>
     <string name="mod_browser_title">GameBanana · MEGA39’s</string>
     <string name="mod_browser_close">Close</string>
     <string name="mod_browser_back">Back</string>
