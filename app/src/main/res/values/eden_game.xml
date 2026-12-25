@@ -11,4 +11,5 @@
     <string name="eden_test_profile_failed">AutoPlay could not verify the supported Japanese v1.0.9 program and prepare an isolated test save.</string>
     <string name="eden_resolution_failed">The game core could not apply the selected render scale.</string>
     <string name="eden_autoplay_rejected">AutoPlay stopped because the running game could not verify the Japanese v1.0.9 judgement code.</string>
+    <string name="eden_service_unavailable">Online service unavailable (0056-2306). Continuing offline.</string>
 </resources>

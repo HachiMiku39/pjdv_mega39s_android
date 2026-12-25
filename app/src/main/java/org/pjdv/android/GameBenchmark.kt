@@ -105,7 +105,7 @@ internal class GameBenchmark(
         armed = false
         origin = start
         geometry = dimensions().toString()
-        val filterOverride = runCatching {
+        val filterOverride = if (!BuildConfig.DEBUG) null else runCatching {
             File(activity.filesDir, "qa-scaling-filter.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
         }.getOrNull()
         val activeFilter = when {
@@ -114,7 +114,7 @@ internal class GameBenchmark(
             mode.height == 720 -> "catmull-rom"
             else -> "bilinear"
         }
-        val qaNote120 = runCatching {
+        val qaNote120 = if (!BuildConfig.DEBUG) null else runCatching {
             File(activity.filesDir, "qa-note-120hz.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
         }.getOrNull()
         val note120On = mode.fps == 60 && when (qaNote120) {

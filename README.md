@@ -1,6 +1,6 @@
 # PJDV M39 · Android
 
-[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [性能测试指南](docs/ANDROID-BENCHMARK.md) · [开发交接](GEMINI_HANDOFF.md)
+[English](README.en.md) · [下载 Android 预览版](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [性能测试指南](docs/ANDROID-BENCHMARK.md) · [开发交接](GEMINI_HANDOFF.md) · [画风切换与测试说明](docs/ANDROID-VISUAL-STYLES.md)
 
 PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用。APK 内置 [Eden v0.2.1 核心](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b)、Maxwell 着色器翻译和 Vulkan 渲染器。界面提供中文、日文和英文。
 
@@ -9,6 +9,14 @@ PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用�
 - **建议最低配置为骁龙 8 Gen 2（Snapdragon 8 Gen 2）或同等性能的芯片。** 较低配置也可以尝试，应用不会按芯片型号限制启动。
 - Android 9（API 28）或更高版本、ARM64 和 Vulkan。
 - **华为设备需要使用卓易通。** 我们尚未在华为设备上测试，无法保证安装成功或游戏能正常运行。
+
+## Android 0.1.0-preview14
+
+- 在启动页选择 MEGA39’s、Future Tone 或 Future Tone HD。游戏中也可以从右上角「⋯」预选下一档，返回启动页再开始游戏即可生效。
+- Future Tone 改变角色材质和光照。HD 目前仅为《ゴーストルール》增加高清舞台，需自行选择 PC 版 stgpv266.farc。已启用的同名舞台 Mod 优先。
+- 取消导入、校验失败或文件读取出错时保留之前的画风和舞台。独立跑分模式仍使用原版画风。
+- Future Tone 和 HD 调亮了部分角色的皮肤暗部。实验性高刷会跳过未完成或界面异常的额外帧。如果仍有闪烁或卡顿，可在启动页关闭「音符与 UI 120 Hz（实验）」。
+- 修正排行服务离线时错误提示 0056-2306 可能卡住结算的问题。使用 AutoPlay 测试时请在排行提示选择「不上传」。
 
 ## Android 0.1.0-preview13
 
@@ -69,11 +77,11 @@ Fold7 外屏实测与采样方法见[《ゴーストルール》测试记录](do
 
 ## 安装
 
-1. 全新安装选 `PJDV-M39-Android-0.1.0-preview13-integrated.apk`。从 preview10 或 preview9-bench1 首次升级需要手动下载并安装。已装 preview10 至 preview12 时，选和当前包名一致的版本覆盖安装。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview13-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
+1. 全新安装选 `PJDV-M39-Android-0.1.0-preview14-integrated.apk`。从 preview10 或 preview9-bench1 首次升级需要手动下载并安装。已装 preview10 至 preview13 时，选和当前包名一致的版本覆盖安装。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview14-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
 2. 在 Android 文件管理器中打开 APK 安装。以下 ADB 命令仅适用于集成版。请连接一台已授权的设备，在下载目录执行。跑分采集脚本不会代为安装应用。
 
 ```sh
-adb -d install -r PJDV-M39-Android-0.1.0-preview13-integrated.apk
+adb -d install -r PJDV-M39-Android-0.1.0-preview14-integrated.apk
 adb -d shell am start -n org.pjdv.android/org.pjdv.android.MainActivity
 ```
 

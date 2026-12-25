@@ -17,15 +17,18 @@ android {
         testInstrumentationRunner = "org.pjdv.android.qa.MaterialProbeRunner"
         minSdk = 28
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.1.0-preview13"
+        versionCode = 14
+        versionName = "0.1.0-preview14"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake.arguments += "-DANDROID_STL=c++_static"
     }
 
     sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("eden-core/jniLibs"))
     sourceSets.getByName("androidTest").jniLibs.srcDir(layout.buildDirectory.dir("material-test-libs"))
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

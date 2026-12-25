@@ -93,6 +93,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     private var foldFeature: FoldingFeature? = null
     private var owner = false
     private var fontSession = false
+    private var styleSession = false
+    private var styleRequest = 0
+    private var styleReported = false
     private var profileRetired = false
     private var preparing = true
     private var prepared = false
@@ -100,7 +103,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
     private var foreground = false
     private var stopping = false
     private var coreStarted = false
-    private val frameQa by lazy { java.io.File(filesDir,"qa-game-fps.enable").isFile }
+    private val frameQa by lazy { BuildConfig.DEBUG && java.io.File(filesDir,"qa-game-fps.enable").isFile }
     private var renderMode = GameRenderMode.P720_60
     private val outputHeight: Int get() = renderMode.outputHeight
     private var surface: Surface? = null
@@ -245,7 +248,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             benchmark = capture
             input.onConfirm = capture::confirm
         }
-        attachGameOverlayMenu(this, frame, pad, perfHud, benchmark)
+        val styleStore = VisualStyleStore(noBackupFilesDir)
+        styleRequest = if (benchmarking) 0 else styleStore.read()
+        attachGameOverlayMenu(this, frame, pad, perfHud, benchmark, styleRequest, uiScope)
         setContentView(frame)
 
         // Track foldable hinge state for automatic Tabletop Mode & unfolded layout optimization.
@@ -275,6 +280,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 val languageIndex = AppLanguagePreference.switchLanguageIndex(gameLanguage)
                 NativeLibrary.bind(this, uri)
                 System.loadLibrary("yuzu-android")
+                GameDisplayBackend.takeOfflineNotice() // Clear an unconsumed notice from a prior session.
+                VisualStyleBackend.configure(0, "")
+                styleSession = true
                 if (this is EdenTestActivity && M39AutoPlayLaunch.coreEvidence() != 0)
                     throw StartFailure(R.string.eden_test_profile_failed)
                 if (!nativeInitialized) {
@@ -296,13 +304,14 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     M39SaveUnlock.prepareSave(profileRoot, NativeLibrary.getSavePath(titleId.toString()), assets, true)
                 }
                 // A candidate can activate only after the core checks the actual winning game files.
+                VisualStyleBackend.configure(styleRequest, styleStore.archive.absolutePath)
                 EdenEffectiveFonts.configure(profileRoot, gameLanguage,intent.getBooleanExtra("scoped_font",true),assets)
                 fontSession = true
                 NativeConfig.setInt("language_index", languageIndex)
                 // Native/720p use handheld 1×; 1080p uses native docked 1× to avoid 1.5× D32_FLOAT scaling failures on Adreno.
                 if (!GameDisplayBackend.configure(renderMode.height, renderMode.fps))
                     throw StartFailure(R.string.eden_resolution_failed)
-                val qaNote120 = runCatching {
+                val qaNote120 = if (!BuildConfig.DEBUG) null else runCatching {
                     File(filesDir, "qa-note-120hz.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
                 }.getOrNull()
                 val note120On = renderMode.fps == 60 && when (qaNote120) {
@@ -310,9 +319,9 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     "0", "off", "false" -> false
                     else -> GameRenderMode.readNote120Hz(getSharedPreferences("play_settings", 0))
                 }
-                val pacingOn = note120On || runCatching {
+                val pacingOn = note120On || (BuildConfig.DEBUG && runCatching {
                     File(filesDir, "qa-frame-pacing.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase() in setOf("1", "on", "true")
-                }.getOrDefault(false)
+                }.getOrDefault(false))
                 runCatching { GameDisplayBackend.setFramePacing(pacingOn) }
                 runCatching { GameDisplayBackend.setNote120Hz(note120On) }
                 val modeHz = output.display?.refreshRate ?: 0f
@@ -324,7 +333,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 NativeConfig.setInt("use_docked_mode", docked)
                 NativeConfig.setInt("resolution_setup", scale)
                 // Eden ScalingFilter: Bilinear = 1, Catmull-Rom bicubic = 2, Fsr = 6.
-                val filterOverride = runCatching {
+                val filterOverride = if (!BuildConfig.DEBUG) null else runCatching {
                     File(filesDir, "qa-scaling-filter.txt").takeIf { it.isFile }?.readText()?.trim()?.lowercase()
                 }.getOrNull()
                 val scalingFilter = when {
@@ -376,6 +385,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         profileLease=null
         Thread({
             try {
+                if (styleSession) VisualStyleBackend.configure(0, "")
                 if (fontSession) EdenEffectiveFonts.clear()
             } finally {
                 try { lease?.close() } catch (_: java.io.IOException) {
@@ -406,9 +416,24 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
         override fun run() {
             if (!runningCall) return
             reconcile()
+            if (coreStarted && foreground && !stopping && owner &&
+                GameDisplayBackend.takeOfflineNotice()) {
+                android.widget.Toast.makeText(this@EdenGameActivity, R.string.eden_service_unavailable,
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+            if (!styleReported && styleRequest != 0 && coreStarted && foreground && !stopping) {
+                // Eden signals core start before mounting the program filesystem.
+                val result = VisualStyleBackend.status()
+                if (result != 0) {
+                    styleReported = true
+                    if (result != styleRequest)
+                        android.widget.Toast.makeText(this@EdenGameActivity, activeStyleLabel(styleRequest, result),
+                            android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             val active = (frameQa || perfHud.enabledForPlayer) && coreStarted && foreground &&
                     !stopping && NativeLibrary.isRunning() && !NativeLibrary.isPaused()
-            if (active && foreground) {
+            if (BuildConfig.DEBUG && active && foreground) {
                 val trigger = File(filesDir, "qa-draw-probe.trigger")
                 if (trigger.isFile && trigger.delete()) {
                     runCatching { GameDisplayBackend.armDrawProbe() }
@@ -527,6 +552,7 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             return@runOnUiThread
         }
         coreStarted=true;label.visibility=View.GONE
+        Log.i("PJDVStyle", "started request=$styleRequest")
         Log.i("PJDVEden","event=core_started title=0100F3100DA46000")
         reconcile()
     }

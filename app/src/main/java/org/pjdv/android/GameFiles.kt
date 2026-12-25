@@ -152,13 +152,18 @@ internal fun GameFilesScreen(
     session: PreviewSession,
     guest: GuestLaunchModel,
     model: GameFilesModel = viewModel(),
-    mods: GameModModel = viewModel()
+    mods: GameModModel = viewModel(),
+    style: VisualStyleModel = viewModel()
 ) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) model.inspect(it)
     }
     val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) model.importKeys(it)
+    }
+    // Keep the document callback stable if a fold changes panes while Files is open.
+    val stagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) style.choose(VisualStyleStore.HD, it)
     }
     val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) mods.installFont(it)
@@ -197,7 +202,7 @@ internal fun GameFilesScreen(
         }
     }
 
-    val readyToPlay = model.current != null && model.keysReady && !model.reading && !model.importingKeys && !mods.busy
+    val readyToPlay = !style.busy && model.current != null && model.keysReady && !model.reading && !model.importingKeys && !mods.busy
     val activeModCount = remember(mods.items) { mods.items.count { it.enabled } }
     val resLabel = if (renderMode.height == 0) stringResource(R.string.game_resolution_native) else "${renderMode.height}p"
 
@@ -209,6 +214,7 @@ internal fun GameFilesScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -307,6 +313,7 @@ internal fun GameFilesScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        StatusBadge(stringResource(styleLabels[style.selected]), highlighted = false)
                         StatusBadge("$resLabel · ${renderMode.fps} FPS", highlighted = true)
                         if (unlockAll) {
                             StatusBadge(stringResource(R.string.home_chip_unlock_on), highlighted = false)
@@ -484,6 +491,15 @@ internal fun GameFilesScreen(
                 ) { enabled ->
                     note120Hz = enabled
                     GameRenderMode.saveNote120Hz(settings, enabled)
+                }
+            }
+        }
+
+        SettingsCard(title = stringResource(R.string.visual_title)) {
+            VisualStylePicker(style) {
+                try { stagePicker.launch(arrayOf("*/*")) }
+                catch (_: android.content.ActivityNotFoundException) {
+                    android.widget.Toast.makeText(context, R.string.visual_error, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }

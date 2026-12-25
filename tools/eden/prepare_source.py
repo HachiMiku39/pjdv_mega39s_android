@@ -47,3 +47,30 @@ font = Path(__file__).with_name("pjdv_effective_fonts.inc").read_bytes()
 destination = source / "src/core/file_sys/pjdv_effective_fonts.inc"
 if not destination.is_file() or destination.read_bytes() != font:
     destination.write_bytes(font)
+
+# The default error frontend logs without acknowledging presentation. Only
+# finish the known offline notice. Do not simulate a successful connection.
+notice = Path(__file__).with_name("pjdv_offline_notice.h").read_bytes()
+dst = source / "src/common/pjdv_offline_notice.h"
+if not dst.exists() or dst.read_bytes() != notice:
+    dst.write_bytes(notice)
+err = "src/core/hle/service/am/frontend/applet_error.cpp"
+native = "src/android/app/src/main/jni/native.cpp"
+for file, anchor in [(err, '#include "core/hle/service/am/frontend/applet_error.h"'),
+                     (native, '#include <jni.h>')]:
+    replace_once(file, anchor, anchor + '\n#include "common/pjdv_offline_notice.h"')
+call = "        frontend.ShowError(error_code, callback);"
+replace_once(err, call, """#ifdef __ANDROID__
+        if (PjdvOfflineNotice::notify(title_id, error_code.raw)) {
+            LOG_WARNING(Service_AM, "PJDV offline notice 0056-2306");
+            callback();
+            return;
+        }
+#endif
+""" + call)
+replace_once(native, '} // extern "C"', '''JNIEXPORT jboolean JNICALL Java_org_pjdv_android_GameDisplayBackend_takeOfflineNotice(
+    JNIEnv*, jclass) {
+    return PjdvOfflineNotice::take() ? JNI_TRUE : JNI_FALSE;
+}
+
+} // extern "C"''')

@@ -1,0 +1,24 @@
+<resources>
+    <string name="visual_title">画面风格</string>
+    <string name="visual_original">MEGA39’s</string>
+    <string name="visual_future">Future Tone</string>
+    <string name="visual_hd">Future Tone HD</string>
+    <string name="visual_stock_desc">原版角色渲染</string>
+    <string name="visual_future_desc">切换角色材质与光照</string>
+    <string name="visual_hd_desc">Future Tone 画风，仅《ゴーストルール》使用高清舞台</string>
+    <string name="visual_import">导入 PC 舞台文件 stgpv266.farc</string>
+    <string name="visual_replace">重新导入高清舞台</string>
+    <string name="visual_checking">正在校验舞台文件…</string>
+    <string name="visual_invalid">文件不匹配，请选择 PC 版原始 stgpv266.farc。</string>
+    <string name="visual_error">保存画风失败，请检查文件权限和可用空间。</string>
+    <string name="visual_next">画面风格 · 下次启动游戏生效</string>
+    <string name="visual_queued">下次启动 · %1$s</string>
+    <string name="visual_required">请先在启动页导入 stgpv266.farc。</string>
+    <string name="visual_pending">正在检查画风…</string>
+    <string name="visual_mod">Future Tone · 舞台 Mod 优先</string>
+    <string name="visual_base">Future Tone · 原舞台版本不匹配</string>
+    <string name="visual_missing">Future Tone · 请重新导入高清舞台</string>
+    <string name="visual_args">未能合并自定义启动参数</string>
+    <string name="visual_failed">画风未成功加载</string>
+    <string name="visual_busy">其他窗口正在保存画风，请稍后再试。</string>
+</resources>

@@ -29,6 +29,9 @@ def info(path, option):
 exports = info(core, "--dyn-syms")
 required_symbols = (
     "JNI_OnLoad",
+    "Java_org_pjdv_android_GameDisplayBackend_takeOfflineNotice",
+    "Java_org_pjdv_android_VisualStyleBackend_configure",
+    "Java_org_pjdv_android_VisualStyleBackend_status",
     "Java_org_yuzu_yuzu_1emu_NativeLibrary_run",
     "Java_org_yuzu_yuzu_1emu_NativeLibrary_surfaceChanged",
 )

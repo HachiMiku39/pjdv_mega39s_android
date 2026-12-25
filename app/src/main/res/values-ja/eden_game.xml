@@ -11,4 +11,5 @@
     <string name="eden_test_profile_failed">AutoPlay 用の日本版 v1.0.9 プログラムを検証し、独立したテストセーブを準備できませんでした。</string>
     <string name="eden_resolution_failed">選択した描画倍率をコアに設定できませんでした。</string>
     <string name="eden_autoplay_rejected">起動したゲームで日本版 v1.0.9 の判定コードを確認できなかったため、AutoPlay を停止しました。</string>
+    <string name="eden_service_unavailable">オンラインサービスを利用できません（0056-2306）。オフラインで続けます。</string>
 </resources>

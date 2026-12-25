@@ -1,8 +1,33 @@
 """Integrate the standalone title's display hooks into the pinned Eden checkout."""
 import sys
+import hashlib
+import subprocess
 from pathlib import Path
 source = Path(sys.argv[1])
 here = Path(__file__).parent
+
+# The preview13 generator inlined the old replay code. Rebuild only those
+# exact generated outputs from the pinned checkout. Never reset local edits.
+def upgrade_previous_replay():
+    generated = {
+        "renderer_vulkan.cpp": "06e3d7b55ec8980391d3e89a2f50577a2d362c1fc2340d2b8190864258cc36f0",
+        "vk_rasterizer.cpp": "6e94473dd222ec21448f17c67a3ec289c5e79b0c744506be6746b40cfbe008b9",
+        "vk_present_manager.cpp": "5ff2c5b35b8abf95120ade1ae8168f15d8e55e0b9b493c6fcbf65ea1c9b6f8ed",
+        "vk_present_manager.h": "8192be6a352f2eed77e928a2e0d116db47806c4499ea73a9c9be755a30750270",
+    }
+    pinned = "58c1e20ee58efa3900ba616207d460886214480b"
+    for name, digest in generated.items():
+        path = Path("src/video_core/renderer_vulkan") / name
+        target = source / path
+        if target.is_symlink() or hashlib.sha256(target.read_bytes()).hexdigest() != digest:
+            continue
+        original = subprocess.check_output(
+            ["git", "-C", str(source), "show", f"{pinned}:{path.as_posix()}"])
+        target.write_bytes(original)
+
+
+upgrade_previous_replay()
+
 
 def copy(name, directory):
     content = (here / name).read_bytes()
@@ -103,6 +128,9 @@ patch(present_mgr_h, """struct Frame {
     u32 width;""", """struct Frame {
     std::uint64_t pjdv_source_id{};
     std::uint8_t pjdv_frame_kind{};
+    bool pjdv_complete{};
+    std::uint64_t pjdv_tick{};
+    vk::Buffer pjdv_probe;
     u32 width;""")
 
 patch(present_mgr_cpp, "    // Present\n    swapchain.Present(render_semaphore);",
@@ -206,10 +234,13 @@ patch(native, 'void Java_org_yuzu_yuzu_1emu_NativeLibrary_surfaceChanged',
       'void Java_org_yuzu_yuzu_1emu_NativeLibrary_surfaceChanged')
 
 copy("pjdv_scene_profile.inc", "core/file_sys")
+copy("pjdv_style_args.h", "core/file_sys")
+copy("pjdv_style_session.h", "core/file_sys")
+copy("pjdv_visual_style.inc", "core/file_sys")
 copy("pjdv_stock_adp.inc", "core/file_sys")
 layer = "core/file_sys/patch_manager.cpp"
 patch(layer, '#include "core/file_sys/pjdv_effective_fonts.inc"', '#include "core/file_sys/pjdv_effective_fonts.inc"\n#include "core/file_sys/pjdv_scene_profile.inc"')
-patch(layer, '''    if ((type != ContentRecordType::Program && type != ContentRecordType::Data &&''', '''    bool scene_requested = false;
+patch_if_missing('bool scene_requested = false;', layer, '''    if ((type != ContentRecordType::Program && type != ContentRecordType::Data &&''', '''    bool scene_requested = false;
 #ifdef __ANDROID__
     scene_requested = (type == ContentRecordType::Program || type == ContentRecordType::Data)
                        && PjdvScene::requested(title_id);
@@ -221,7 +252,7 @@ patch(layer, '''    std::vector<VirtualDir> patch_dirs = load_dir->GetSubdirecto
     if (load_dir) patch_dirs = load_dir->GetSubdirectories();
     if (sdmc_load_dir && std::find(disabled.cbegin(), disabled.cend(), "SDMC") == disabled.cend())''')
 patch(layer, '''    if (layers.empty() && layers_ext.empty())''', '''    if (!scene_requested && layers.empty() && layers_ext.empty())''')
-patch(layer, '''    layers.emplace_back(std::move(extracted));''', '''#ifdef __ANDROID__
+patch_if_missing('if (auto verified = PjdvScene::overlay', layer, '''    layers.emplace_back(std::move(extracted));''', '''#ifdef __ANDROID__
     if (scene_requested) {
         if (auto verified = PjdvScene::overlay(title_id, extracted, layers))
             layers.emplace_back(std::move(verified));
@@ -229,6 +260,34 @@ patch(layer, '''    layers.emplace_back(std::move(extracted));''', '''#ifdef __A
     }
 #endif
     layers.emplace_back(std::move(extracted));''')
+
+# Only a running base game may use the visual profile. DLC and metadata stay untouched.
+patch(layer, '#include "core/file_sys/pjdv_scene_profile.inc"', """#include "core/file_sys/pjdv_scene_profile.inc"
+#include "core/file_sys/pjdv_visual_style.inc" """.rstrip())
+# Accept the previous preview14 QA checkout without duplicating its hook.
+if 'PjdvStyle::MountReport report{visual.mode};' in (source / "src" / layer).read_text():
+    patch(layer, 'PjdvStyle::MountReport report{visual.mode};', 'PjdvStyle::MountReport report{visual};')
+patch(layer, '                       && PjdvScene::requested(title_id);', """                       && PjdvScene::requested(title_id);
+    const auto visual = (title_id == PjdvScene::Base && type == ContentRecordType::Program)
+        ? PjdvStyle::current() : PjdvStyle::Selection{};
+    auto visualResult = PjdvStyle::Result::Off;
+    scene_requested = scene_requested || visual.mode != 0;
+    PjdvStyle::MountReport report{visual};""")
+patch(layer, """        if (auto verified = PjdvScene::overlay(title_id, extracted, layers))
+            layers.emplace_back(std::move(verified));""", """        if (visual.mode) {
+            visualResult = PjdvStyle::mount(visual, extracted, layers);
+            if (visualResult == PjdvStyle::Result::InvalidArgs) report.result = visualResult;
+        }
+        if (PjdvScene::requested(title_id)) {
+            if (auto verified = PjdvScene::overlay(title_id, extracted, layers))
+                layers.emplace_back(std::move(verified));
+        }""")
+packed_marker = """    LOG_INFO(Loader, "    RomFS: LayeredFS patches applied successfully");
+    romfs = std::move(packed);"""
+patch(layer, packed_marker, packed_marker + """
+#ifdef __ANDROID__
+    if (visual.mode) report.result = visualResult;
+#endif""")
 
 # Optional device-side actual presentation feedback. Ordinary gameplay does not
 # add a present-time structure or query the driver's timing history.
@@ -631,6 +690,10 @@ patch_if_missing('PjdvNotes::probeDrawCount.fetch_add(1, std::memory_order_relax
 
 # --- PJDV Note 120Hz secondary Vulkan UI replay ---
 copy("pjdv_ui_replay.h", "video_core/renderer_vulkan")
+copy("pjdv_present.inc", "video_core/renderer_vulkan")
+copy("pjdv_drop.inc", "video_core/renderer_vulkan")
+for name in ("pjdv_sample.inc", "pjdv_check.inc", "pjdv_hud_guard.h"):
+    copy(name, "video_core/renderer_vulkan")
 gfx_pipe_cpp = "video_core/renderer_vulkan/vk_graphics_pipeline.cpp"
 buf_cache_cpp = "video_core/renderer_vulkan/vk_buffer_cache.cpp"
 tex_cache_h = "video_core/renderer_vulkan/vk_texture_cache.h"
@@ -814,7 +877,9 @@ patch_if_missing('const bool pjdv_note_on = PjdvNotes::enabled.load(std::memory_
                 const std::size_t slot = pjdv_rep.gpu_ring_idx;
                 const VkDeviceSize need_vb = static_cast<VkDeviceSize>(nq) * 4 * 24;
                 const VkDeviceSize need_ib = static_cast<VkDeviceSize>(draw_params.num_vertices) * 2;
-                if (pjdv_rep.half_vb_map[slot] && pjdv_rep.half_ib_map[slot] &&
+                if (pjdv_rep.buffers_ready.load(std::memory_order_acquire) &&
+                    (!pjdv_rep.slot_ticks[slot] || scheduler.IsFree(pjdv_rep.slot_ticks[slot])) &&
+                    pjdv_rep.half_vb_map[slot] && pjdv_rep.half_ib_map[slot] &&
                     pjdv_rep.gpu_vb_cursor + need_vb <= PjdvUiReplay::kSlotVbBytes &&
                     pjdv_rep.gpu_ib_cursor + need_ib <= PjdvUiReplay::kSlotIbBytes) {
                     const GPUVAddr iaddr = ib.StartAddress() + static_cast<GPUVAddr>(draw_params.first_index) * 2;
@@ -929,7 +994,7 @@ patch(present_mgr_h,
       "    /// Returns the last used presentation frame\n    Frame* GetRenderFrame();",
       "    /// Returns the last used presentation frame\n    Frame* GetRenderFrame();\n\n"
       "    /// Non-blocking frame acquisition for optional ExtraNote frames (returns nullptr if busy).\n"
-      "    Frame* TryGetRenderFrame();")
+      "    Frame* TryGetRenderFrame(u32 width, u32 height);")
 patch(present_mgr_cpp,
       "    // Wait for the presentation to be finished so all frame resources are free\n"
       "    frame->present_done.Wait();\n"
@@ -938,11 +1003,12 @@ patch(present_mgr_cpp,
       "    // Wait for the presentation to be finished so all frame resources are free\n"
       "    frame->present_done.Wait();\n\n"
       "    return frame;\n}\n\n"
-      "Frame* PresentManager::TryGetRenderFrame() {\n"
+      "Frame* PresentManager::TryGetRenderFrame(u32 width, u32 height) {\n"
       "    std::scoped_lock lock{free_mutex};\n"
       "    if (free_queue.empty()) return nullptr;\n"
       "    Frame* frame = free_queue.front();\n"
-      "    if (frame->present_done.GetStatus() != VK_SUCCESS) return nullptr;\n"
+      "    if (frame->present_done.GetStatus() != VK_SUCCESS || !frame->image ||\n"
+      "        !frame->image_view || !frame->framebuffer || frame->width != width || frame->height != height) return nullptr;\n"
       "    free_queue.pop_front();\n"
       "    return frame;\n}")
 patch(present_mgr_cpp,
@@ -963,11 +1029,11 @@ patch(present_mgr_cpp,
             std::scoped_lock ql{queue_mutex};
             qsize = present_queue.size();
         }
+        #include "video_core/renderer_vulkan/pjdv_check.inc"
         // Drop late ExtraNote frames cleanly before touching the swapchain so Main always wins.
-        if (phys_ns == 0 || main_vsync == 0 || now_ns + (phys_ns * 3 / 4) > main_vsync + phys_ns ||
+        if (!frame->pjdv_complete || phys_ns == 0 || main_vsync == 0 || now_ns + (phys_ns * 3 / 4) > main_vsync + phys_ns ||
             qsize >= 2) {
-            PjdvNotes::extraDropped.fetch_add(1, std::memory_order_relaxed);
-            return;
+            #include "video_core/renderer_vulkan/pjdv_drop.inc"
         }
     }
     // If the size of the incoming frames has changed, recreate the swapchain""")
@@ -986,65 +1052,21 @@ patch(renderer,
       "        void(device.GetLogical().WaitIdle());\n    }",
       "        void(device.GetLogical().WaitIdle());\n    }\n    PjdvUiReplay::Get().Shutdown();")
 patch(renderer,
-      "    present_manager.Present(frame);\n\n    gpu.RendererFrameEndNotify();",
-      """    present_manager.Present(frame);
+      """    scheduler.Flush(*frame->render_ready);
 
-    if (PjdvNotes::enabled.load(std::memory_order_relaxed)) {
-        auto& pjdv_rep = PjdvUiReplay::Get();
-        if (pjdv_rep.gpu_capturing && pjdv_rep.gpu_shifted_quads > 0) {
-            if (Frame* half = present_manager.TryGetRenderFrame()) {
-                if (!half->image || half->width != frame->width || half->height != frame->height) {
-                    const auto layout = render_window.GetFramebufferLayout();
-                    half->width = frame->width;
-                    half->height = frame->height;
-                    half->image = memory_allocator.CreateImage({
-                        .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
-                        .pNext = nullptr,
-                        .flags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT | VK_IMAGE_CREATE_EXTENDED_USAGE_BIT,
-                        .imageType = VK_IMAGE_TYPE_2D,
-                        .format = swapchain.GetImageFormat(),
-                        .extent = {frame->width, frame->height, 1},
-                        .mipLevels = 1,
-                        .arrayLayers = 1,
-                        .samples = VK_SAMPLE_COUNT_1_BIT,
-                        .tiling = VK_IMAGE_TILING_OPTIMAL,
-                        .usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-                        .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                        .queueFamilyIndexCount = 0,
-                        .pQueueFamilyIndices = nullptr,
-                        .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-                    });
-                    (void)layout;
-                }
-                const VkImage pjdv_dst_img = *half->image;
-                const VkExtent2D pjdv_dst_ext{half->width, half->height};
-                scheduler.RequestOutsideRenderPassOperationContext();
-                scheduler.Record([pjdv_dst_img, pjdv_dst_ext](vk::CommandBuffer cmdbuf) {
-                    PjdvUiReplay::Get().EmitHalfFrame(cmdbuf, pjdv_dst_img, pjdv_dst_ext);
-                });
-                scheduler.InvalidateState();
-                scheduler.Flush(*half->render_ready);
-                half->pjdv_source_id = frame->pjdv_source_id;
-                half->pjdv_frame_kind = static_cast<std::uint8_t>(PjdvTiming::FrameKind::ExtraNote);
-                PjdvTiming::recordExtraNoteFrame();
-                PjdvNotes::extraPresented.fetch_add(1, std::memory_order_relaxed);
-                present_manager.Present(half);
-            } else {
-                PjdvNotes::extraDropped.fetch_add(1, std::memory_order_relaxed);
-                scheduler.RequestOutsideRenderPassOperationContext();
-                scheduler.Record([](vk::CommandBuffer) {
-                    auto& r = PjdvUiReplay::Get();
-                    r.capturing = false;
-                    r.bg_ready = false;
-                    r.draws.clear();
-                    r.shifted_quads = 0;
-                });
-            }
-        }
-        pjdv_rep.ResetGpuFrame();
-    }
+    present_manager.Present(frame);
+
+    gpu.RendererFrameEndNotify();""",
+      """    #include "video_core/renderer_vulkan/pjdv_present.inc"
 
     gpu.RendererFrameEndNotify();""")
+patch(present_mgr_cpp,
+      "    swapchain.Present(render_semaphore);\n}",
+      """    swapchain.Present(render_semaphore);
+    if (frame->pjdv_frame_kind == static_cast<std::uint8_t>(PjdvTiming::FrameKind::ExtraNote)) {
+        PjdvNotes::extraPresented.fetch_add(1, std::memory_order_relaxed);
+    }
+}""")
 
 
 # --- PJDV Track C (flying ribbon 120 Hz taper) + Track B (PJDVSpike logs >= 15 ms) ---
@@ -1094,7 +1116,9 @@ patch(rasterizer_cpp,
                 const std::size_t slot = pjdv_rep.gpu_ring_idx;
                 const VkDeviceSize need_vb = 40 * 24;
                 const VkDeviceSize need_ib = 40 * 2;
-                if (pjdv_rep.half_vb_map[slot] && pjdv_rep.half_ib_map[slot] &&
+                if (pjdv_rep.buffers_ready.load(std::memory_order_acquire) &&
+                    (!pjdv_rep.slot_ticks[slot] || scheduler.IsFree(pjdv_rep.slot_ticks[slot])) &&
+                    pjdv_rep.half_vb_map[slot] && pjdv_rep.half_ib_map[slot] &&
                     pjdv_rep.gpu_vb_cursor + need_vb <= PjdvUiReplay::kSlotVbBytes &&
                     pjdv_rep.gpu_ib_cursor + need_ib <= PjdvUiReplay::kSlotIbBytes) {
                     const GPUVAddr iaddr = ib.StartAddress() + static_cast<GPUVAddr>(draw_params.first_index) * 2;
@@ -1236,3 +1260,56 @@ patch(renderer,
       "        }\n"
       "        render_window.OnFrameDisplayed();\n"
       "    };")
+
+# Match the two known Future Tone skin programs before SPIR-V emission. The pipeline
+# key is independent of the live preference, including when warming from disk.
+copy("pjdv_skin.h", "video_core/renderer_vulkan")
+patch(pipe_cache, '#include "shader_recompiler/backend/spirv/emit_spirv.h"',
+      '''#include "shader_recompiler/backend/spirv/emit_spirv.h"
+#include "shader_recompiler/frontend/ir/ir_emitter.h"
+#include "video_core/renderer_vulkan/pjdv_skin.h"''')
+skin_fill = """        ConvertLegacyToGeneric(program, runtime_info);
+        if (index == 5 && PjdvSkin::matches(key.unique_hashes[index])) {
+            namespace IR = Shader::IR;
+            unsigned channels = 0;
+            for (auto* block : program.post_order_blocks) {
+                for (auto& inst : block->Instructions()) {
+                    if (inst.GetOpcode() != IR::Opcode::SetFragColor || inst.Arg(0).U32() != 0 ||
+                        inst.Arg(1).U32() >= 3) continue;
+                    IR::IREmitter ir{*block, IR::Block::InstructionList::s_iterator_to(inst)};
+                    const IR::F32 x{inst.Arg(2)};
+                    const auto l = ir.FPSaturate(x);
+                    const auto w = ir.FPSaturate(ir.FPFma(l, ir.Imm32(-PjdvSkin::shoulder), ir.Imm32(1.f)));
+                    const auto base = ir.FPFma(ir.FPMul(l, ir.Imm32(PjdvSkin::gain)), ir.FPMul(w, w), x);
+                    const auto ramp = ir.FPSaturate(ir.FPFma(l, ir.Imm32(-PjdvSkin::bounceShoulder), ir.Imm32(1.f)));
+                    const auto bounce = ir.FPMul(l, ir.Imm32(PjdvSkin::bounceGain[inst.Arg(1).U32()]));
+                    inst.SetArg(2, ir.FPFma(bounce, ir.FPMul(ramp, ramp), base));
+                    ++channels;
+                }
+            }
+            static std::atomic<bool> logged{};
+            if (channels && !logged.exchange(true)) {
+                __android_log_print(ANDROID_LOG_INFO, "PJDVStyle", "skin shader compiled channels=%u", channels);
+            }
+        }"""
+# Migrate only the exact previous preview14 shader block. A near-match must
+# fail closed instead of inserting the correction twice in an existing tree.
+skin_source = (source / "src" / pipe_cache).read_text()
+if "PjdvSkin::matches(" in skin_source:
+    previous = skin_fill[:skin_fill.index("                    const auto base = ir.FPFma(")] + (
+        "                    inst.SetArg(2, ir.FPFma(ir.FPMul(l, ir.Imm32(PjdvSkin::gain)), ir.FPMul(w, w), x));"
+    ) + skin_fill[skin_fill.index("\n                    ++channels;"):]
+    patch(pipe_cache, previous, skin_fill)
+else:
+    patch(pipe_cache, "        ConvertLegacyToGeneric(program, runtime_info);", skin_fill)
+
+# Never wait beyond this extra frame's deadline, nor spin on a busy GPU.
+patch("video_core/renderer_vulkan/vk_master_semaphore.h",
+      "    /// Returns the current logical tick.",
+      """    bool PjdvTryComplete(u64 tick, u64 budget_ns) {
+        if (IsFree(tick)) return true;
+        if (!semaphore || !budget_ns) return false;
+        return semaphore.Wait(tick, budget_ns);
+    }
+
+    /// Returns the current logical tick.""")

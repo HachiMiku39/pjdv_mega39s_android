@@ -11,4 +11,5 @@
     <string name="eden_test_profile_failed">AutoPlay 未能验证日版 v1.0.9 程序并准备独立测试存档。</string>
     <string name="eden_resolution_failed">游戏核心未能应用所选渲染倍率。</string>
     <string name="eden_autoplay_rejected">当前运行的游戏未能通过日版 v1.0.9 判定代码校验，AutoPlay 已停止。</string>
+    <string name="eden_service_unavailable">在线服务暂不可用（0056-2306），将继续离线游玩。</string>
 </resources>

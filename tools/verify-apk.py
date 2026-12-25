@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import os
+import re
 from pathlib import Path, PurePosixPath
 import struct
 import subprocess
@@ -47,6 +48,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--sdk", type=Path, default=os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT"))
+    parser.add_argument("--distribution", action="store_true",
+                        help="Require a non-debuggable build and the matching GitHub update asset name")
     options = parser.parse_args()
     if not options.sdk:
         parser.error("Set ANDROID_HOME or pass --sdk")
@@ -54,6 +57,20 @@ def main():
     apk = options.apk.resolve(strict=True)
     subprocess.run([build_tools / "apksigner", "verify", "--verbose", apk], check=True)
     subprocess.run([build_tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+    if options.distribution:
+        tool = build_tools / "aapt2"
+        manifest = subprocess.check_output([tool, "dump", "xmltree", apk, "--file", "AndroidManifest.xml"],
+                                           text=True)
+        if re.search(r"android:(debuggable|testOnly)\([^)]*\)=true", manifest):
+            raise ValueError("Refusing to distribute a debuggable or test-only APK")
+        badging = subprocess.check_output([tool, "dump", "badging", apk], text=True)
+        package = re.search(r"^package: name='([^']+)' .*versionName='([^']+)'", badging, re.M)
+        editions = {"org.pjdv.android": "integrated", "org.pjdv.android.bench": "sidecar"}
+        if not package or package[1] not in editions or "application-debuggable" in badging:
+            raise ValueError("Unexpected distribution application or build flags")
+        expected = f"PJDV-M39-Android-{package[2]}-{editions[package[1]]}.apk"
+        if apk.name != expected:
+            raise ValueError(f"Update client expects {expected}")
     with ZipFile(apk) as archive:
         required = {"lib/arm64-v8a/libpjdv_rar.so", "lib/arm64-v8a/libpjdv_preview.so", "lib/arm64-v8a/libpjdv_bootstrap.so",
                     "lib/arm64-v8a/libyuzu-android.so"}
@@ -74,7 +91,7 @@ def main():
             if (path.suffix in {".xci", ".nsp", ".nca", ".keys", ".nso", ".nro", ".npdm", ".dsc", ".romfs"}
                 or set(path.parts).intersection({"gameresources", "gameprogram", "exefs", "romfs", "rom_switch",
                                                   "game-sprites-v1", "pjdvsaves"})
-                or path.name == "libpjdv_material_probe.so"):
+                or path.name in {"libpjdv_material_probe.so", "stgpv266.farc"}):
                 raise ValueError(f"Unexpected game data or instrumentation in app: {entry.filename}")
         for name, length in (("m39_default_sys.dat", 0x15264c), ("m39_default_pl.dat", 195768)):
             path = "assets/" + name
@@ -94,6 +111,19 @@ def main():
             if entry.filename.split("/")[1] != "arm64-v8a":
                 raise ValueError(f"Unexpected ABI in {entry.filename}")
             verify_library(archive, apk, entry)
+            if entry.filename.endswith("/libyuzu-android.so"):
+                # Catch a stale pre-style core copied into the Gradle intermediate directory.
+                with archive.open(entry) as stream:
+                    symbols = {b"Java_org_pjdv_android_VisualStyleBackend_" + op + bytes(1)
+                               for op in (b"status", b"configure")}
+                    symbols.add(b"Java_org_pjdv_android_GameDisplayBackend_takeOfflineNotice" + bytes(1))
+                    carry = b""
+                    while symbols and (block := stream.read(262144)):
+                        data = carry + block
+                        symbols = {symbol for symbol in symbols if symbol not in data}
+                        carry = data[-96:]
+                    if symbols:
+                        raise ValueError("Rebuild the integrated core with visual styles and offline notice support")
     checksum = hashlib.sha256()
     with apk.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):

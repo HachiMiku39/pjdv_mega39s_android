@@ -1,0 +1,24 @@
+<resources>
+    <string name="visual_title">Visual style</string>
+    <string name="visual_original">MEGA39’s</string>
+    <string name="visual_future">Future Tone</string>
+    <string name="visual_hd">Future Tone HD</string>
+    <string name="visual_stock_desc">Original character shading</string>
+    <string name="visual_future_desc">Alternative character materials and lighting</string>
+    <string name="visual_hd_desc">Future Tone with HD stage textures for Ghost Rule only</string>
+    <string name="visual_import">Import PC stage · stgpv266.farc</string>
+    <string name="visual_replace">Replace HD stage file</string>
+    <string name="visual_checking">Checking stage file…</string>
+    <string name="visual_invalid">Unsupported stage file. Select the original PC stgpv266.farc.</string>
+    <string name="visual_error">Cannot save the style. Check file access and free space.</string>
+    <string name="visual_next">Visual style · next game launch</string>
+    <string name="visual_queued">Next launch · %1$s</string>
+    <string name="visual_required">Import stgpv266.farc in the launcher first.</string>
+    <string name="visual_pending">Checking style…</string>
+    <string name="visual_mod">Future Tone · stage Mod takes priority</string>
+    <string name="visual_base">Future Tone · unsupported base stage</string>
+    <string name="visual_missing">Future Tone · import the HD stage again</string>
+    <string name="visual_args">Custom launch arguments could not be merged</string>
+    <string name="visual_failed">Visual style could not be loaded</string>
+    <string name="visual_busy">Another window is saving the visual style. Try again shortly.</string>
+</resources>

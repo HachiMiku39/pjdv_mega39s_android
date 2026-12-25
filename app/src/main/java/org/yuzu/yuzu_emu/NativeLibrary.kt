@@ -1,6 +1,6 @@
 package org.yuzu.yuzu_emu
 
-import android.content.Context
+import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.Surface
@@ -10,7 +10,7 @@ import java.lang.ref.WeakReference
 
 /** The fixed core's Android JNI ABI; each session only exposes its one granted XCI. */
 @Keep object NativeLibrary {
-    private class Binding(val context: Context, val uri: Uri, val name: String, val size: Long,
+    private class Binding(val resolver: ContentResolver, val uri: Uri, val name: String, val size: Long,
                           val activity: WeakReference<EdenGameActivity>)
     @Volatile private var bound: Binding? = null
 
@@ -23,7 +23,7 @@ import java.lang.ref.WeakReference
         } ?: error("XCI document metadata unavailable")
         val length = if (size >= 0) size else resolver.openFileDescriptor(uri, "r")!!.use { it.statSize }
         require(length > 0 && name.endsWith(".xci", true))
-        bound = Binding(activity.applicationContext, uri, name, length, WeakReference(activity))
+        bound = Binding(activity.applicationContext.contentResolver, uri, name, length, WeakReference(activity))
     }
     fun activity() = bound?.activity?.get()
     fun release(owner: EdenGameActivity) { if (activity() === owner) bound = null }
@@ -32,7 +32,7 @@ import java.lang.ref.WeakReference
     @JvmStatic fun openContentUri(path: String?, mode: String?): Int {
         val b = selected(path) ?: return -1
         if (mode != "r") return -1
-        return try { b.context.contentResolver.openFileDescriptor(b.uri, "r")?.use { it.detachFd() } ?: -1 }
+        return try { b.resolver.openFileDescriptor(b.uri, "r")?.use { it.detachFd() } ?: -1 }
         catch (_: Exception) { -1 }
     }
     @JvmStatic fun exists(path: String?) = selected(path) != null

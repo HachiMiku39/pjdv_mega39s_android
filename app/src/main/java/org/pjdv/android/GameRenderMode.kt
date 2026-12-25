@@ -37,6 +37,7 @@ enum class GameRenderMode(val height: Int, val fps: Int, val experimental: Boole
 }
 
 internal object GameDisplayBackend {
+    @JvmStatic external fun takeOfflineNotice(): Boolean
     @JvmStatic external fun configure(height: Int, fps: Int): Boolean
     @JvmStatic external fun setFramePacing(enabled: Boolean)
     @JvmStatic external fun setPhysicalRefreshHz(hz: Float)

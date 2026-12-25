@@ -1,6 +1,6 @@
 # PJDV M39 for Android
 
-[中文](README.md) · [Android downloads](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Benchmark guide (Chinese)](docs/ANDROID-BENCHMARK.md) · [Developer handoff](GEMINI_HANDOFF.md)
+[中文](README.md) · [Android downloads](https://github.com/HachiMiku39/pjdv_mega39s_android/releases) · [Benchmark guide (Chinese)](docs/ANDROID-BENCHMARK.md) · [Developer handoff](GEMINI_HANDOFF.md) · [Visual style test notes (Chinese)](docs/ANDROID-VISUAL-STYLES.md)
 
 PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39’s. The standalone APK includes the [Eden v0.2.1 core](https://github.com/eden-emulator/mirror/tree/58c1e20ee58efa3900ba616207d460886214480b), a Maxwell shader translator and a Vulkan renderer.
 
@@ -9,6 +9,14 @@ PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39�
 - **The recommended minimum is a Snapdragon 8 Gen 2 or equivalent.** You can try slower devices. The app does not block startup based on chipset.
 - Android 9 (API 28) or later, ARM64 and Vulkan.
 - **Huawei devices require 卓易通.** We have not tested on Huawei devices and cannot guarantee that the app will install or run.
+
+## Android 0.1.0-preview14
+
+- Choose MEGA39’s, Future Tone or Future Tone HD in the launcher. You can also select the next style from the in-game ⋯ menu. Return to the launcher and start the game again to apply it.
+- Future Tone changes character shading. HD adds stage textures for Ghost Rule only. Select your own PC copy of stgpv266.farc. An enabled mod for the same stage takes priority.
+- Cancelling an import, selecting an invalid file or encountering a read error preserves the previous style and stage. The separate benchmark keeps the original style.
+- Future Tone and HD lift shadows on supported skin materials. The experimental high-refresh mode skips incomplete extra frames and checks for missing UI. If you notice flicker or stutter, turn off 120 Hz notes and UI in the launcher.
+- Updated the handling of offline ranking error 0056-2306 to prevent the results screen from stalling. Choose “Do not upload” after an AutoPlay test.
 
 ## Android 0.1.0-preview13
 
@@ -58,7 +66,7 @@ See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for resul
 
 ## Install and play
 
-1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview13-integrated.apk`. If you use preview10 or preview9-bench1, download this first upgrade manually and match your current package ID. For preview11 or preview12, use the APK matching your installed edition. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview13-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
+1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview14-integrated.apk`. If you use preview10 or preview9-bench1, download this first upgrade manually and match your current package ID. For preview11 through preview13, use the APK matching your installed edition. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview14-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
 2. In the launcher, open the game files screen and select your own Japanese MEGA39’s XCI and `prod.keys` through the Android file picker. Keep the XCI available at its selected location.
 3. Choose native resolution, 720p or 1080p, and a 30 or 60 FPS target. 1080p/60 is experimental. Open the controller editor to move and resize individual controls. During play, the on-screen menu toggles the controller and performance overlay independently.
 4. The Mod manager accepts ZIP, single-volume RAR4/RAR5 and extracted folders. Encrypted, split or linked RAR archives are unsupported. It detects conflicts and reports packages that require PC-to-Switch conversion. AutoPlay for the verified Japanese 1.0.9 build uses an isolated save. Google Sans with Noto CJK fallback can supply glyphs for lyrics, song titles and costume names.

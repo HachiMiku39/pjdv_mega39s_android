@@ -1,0 +1,24 @@
+<resources>
+    <string name="visual_title">ビジュアルスタイル</string>
+    <string name="visual_original">MEGA39’s</string>
+    <string name="visual_future">Future Tone</string>
+    <string name="visual_hd">Future Tone HD</string>
+    <string name="visual_stock_desc">オリジナルのキャラクター描画</string>
+    <string name="visual_future_desc">キャラクターの質感と光の表現を変更</string>
+    <string name="visual_hd_desc">Future Tone に加え「ゴーストルール」のみステージを高精細化</string>
+    <string name="visual_import">PC 版ステージ stgpv266.farc を読み込む</string>
+    <string name="visual_replace">HD ステージを再読み込み</string>
+    <string name="visual_checking">ステージファイルを確認中…</string>
+    <string name="visual_invalid">対応する PC 版の stgpv266.farc を選択してください。</string>
+    <string name="visual_error">保存できません。ファイルの権限と空き容量をご確認ください。</string>
+    <string name="visual_next">ビジュアルスタイル · 次回起動時に反映</string>
+    <string name="visual_queued">次回 · %1$s</string>
+    <string name="visual_required">起動画面から stgpv266.farc を読み込んでください。</string>
+    <string name="visual_pending">スタイルを確認中…</string>
+    <string name="visual_mod">Future Tone · ステージ MOD 優先</string>
+    <string name="visual_base">Future Tone · 元のステージが未対応</string>
+    <string name="visual_missing">Future Tone · HD ステージの再読み込みが必要</string>
+    <string name="visual_args">カスタム起動設定を統合できません</string>
+    <string name="visual_failed">スタイルを適用できません</string>
+    <string name="visual_busy">別の画面でスタイルを保存中です。しばらくしてから再試行してください。</string>
+</resources>

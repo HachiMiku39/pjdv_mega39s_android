@@ -12,6 +12,7 @@
 #include <android/log.h>
 
 #include "common/pjdv_note_120.h"
+#include "video_core/renderer_vulkan/pjdv_hud_guard.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -104,6 +105,18 @@ struct Engine {
     // Active recording state (accessed ONLY on the Vulkan scheduler command-buffer thread).
     bool capturing{false};
     bool bg_ready{false};
+    bool incomplete{false};
+    std::atomic<bool> buffers_ready{false};
+    std::array<std::uint64_t, kRingSlots> slot_ticks{};
+
+    void DiscardCapture() {
+        capturing = false;
+        bg_ready = false;
+        incomplete = false;
+        draws.clear();
+        desc_arena.clear();
+        shifted_quads = 0;
+    }
     bool logged_push_desc{false};
     bool logged_first_replay{false};
     bool logged_blit_filter{false};
@@ -137,6 +150,9 @@ struct Engine {
         }
         const auto& dev = device->GetLogical();
         dev.WaitIdle();
+        half_fb = {};
+        half_rp = {};
+        half_ui_view = {};
 
         auto make_img = [&]() {
             return allocator->CreateImage({
@@ -244,6 +260,7 @@ struct Engine {
                 half_ib_map[i] = half_ib[i].Mapped().data();
             }
         }
+        buffers_ready.store(true, std::memory_order_release);
         ui_format = format;
         ui_extent = extent;
         use_cubic_blit = false;
@@ -281,6 +298,7 @@ struct Engine {
     }
 
     void CopyBackground(Vulkan::vk::CommandBuffer cmdbuf, VkImage src_img, VkFormat fmt, VkExtent2D ext) {
+        DiscardCapture();
         if (!EnsureTargets(fmt, ext)) {
             capturing = false;
             bg_ready = false;
@@ -290,10 +308,10 @@ struct Engine {
         const std::array pre{
             Barrier(src_img, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
                     VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL),
-            Barrier(*bg_copy, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+            Barrier(*bg_copy, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
                     VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
         };
-        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                                VK_PIPELINE_STAGE_TRANSFER_BIT, {}, {}, {}, pre);
         const VkImageCopy copy{
             .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
@@ -347,6 +365,7 @@ struct Engine {
             const auto* bytes = static_cast<const std::uint8_t*>(push_desc);
             desc_arena.insert(desc_arena.end(), bytes, bytes + push_desc_len);
         }
+        if (uses_push && (!push_desc_len || !cur.push_desc_bytes)) incomplete = true;
         cur.rescaling_data = {};
         cur.rescaling_data_bytes = (std::min)(rescaling_bytes, static_cast<std::uint32_t>(sizeof(cur.rescaling_data)));
         cur.has_rescaling_data = (rescaling_words != nullptr && cur.rescaling_data_bytes > 0);
@@ -402,7 +421,12 @@ struct Engine {
     void OnDraw(const DrawArgs& args, bool has_ovr, VkBuffer ovr_vb, VkDeviceSize ovr_vb_off,
                 VkBuffer ovr_ib, VkDeviceSize ovr_ib_off, std::uint32_t ovr_count,
                 std::uint32_t matched_q) {
-        if (!capturing || draws.size() >= kMaxRecordedDraws) return;
+        if (!capturing) return;
+        if (draws.size() >= kMaxRecordedDraws || !cur.pipeline || !cur.layout ||
+            (!has_ovr && args.is_indexed && !cur.index_buffer)) {
+            incomplete = true;
+            return;
+        }
         RecordedDraw rec = cur;
         rec.args = args;
         rec.has_override = has_ovr;
@@ -418,7 +442,7 @@ struct Engine {
     // Replays the captured UI draws onto half_ui and blits to dst_img (assumed UNDEFINED -> GENERAL).
     // Returns true if an ExtraNote frame was actually produced.
     bool EmitHalfFrame(Vulkan::vk::CommandBuffer cmdbuf, VkImage dst_img, VkExtent2D dst_ext) {
-        const bool ready = capturing && bg_ready && !draws.empty() && shifted_quads > 0 &&
+        const bool ready = capturing && bg_ready && !incomplete && !draws.empty() && shifted_quads > 0 &&
                            half_ui && bg_copy && half_rp && half_fb;
         const std::uint32_t draw_count = static_cast<std::uint32_t>(draws.size());
         const std::uint32_t q_count = shifted_quads;
@@ -434,9 +458,9 @@ struct Engine {
         }
         PjdvNotes::matchedQuadsTotal.fetch_add(q_count, std::memory_order_relaxed);
 
-        const auto pre_copy = Barrier(*half_ui, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+        const auto pre_copy = Barrier(*half_ui, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
                                       VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+        cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                                {}, {}, {}, std::array{pre_copy});
         const VkImageCopy copy{
             .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
@@ -571,11 +595,13 @@ struct Engine {
     }
 
     void Shutdown() {
-        bg_copy = {};
-        half_ui = {};
-        half_ui_view = {};
-        half_rp = {};
+        buffers_ready.store(false, std::memory_order_release);
+        slot_ticks.fill(0);
         half_fb = {};
+        half_rp = {};
+        half_ui_view = {};
+        half_ui = {};
+        bg_copy = {};
         for (std::size_t i = 0; i < kRingSlots; ++i) {
             half_vb[i] = {};
             half_ib[i] = {};
