@@ -285,8 +285,12 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                 styleSession = true
                 if (this is EdenTestActivity && M39AutoPlayLaunch.coreEvidence() != 0)
                     throw StartFailure(R.string.eden_test_profile_failed)
+                val songProfile = if (this is EdenTestActivity) null else
+                    M39SongProfiles.plan(profileRoot.toPath()).also { it.prepare() }
                 if (!nativeInitialized) {
                     NativeLibrary.setAppDirectory(profileRoot.canonicalPath)
+                    if (songProfile != null && !M39SongProfiles.attach(songProfile.domain))
+                        throw StartFailure(R.string.eden_test_profile_failed)
                     NativeConfig.initializeGlobalConfig()
                     NativeLibrary.initializeSystem(false)
                     NativeLibrary.initializeGpuDriver(applicationInfo.nativeLibraryDir + "/", "", "", "")
@@ -300,8 +304,13 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     if (benchmarking) {
                         M39SaveUnlock.prepareSave(profileRoot, NativeLibrary.getSavePath(titleId.toString()), assets, true)
                     } else QaSongSeed.install(this, profileRoot, titleId)
-                } else if (intent.getBooleanExtra("unlock_all", true)) {
-                    M39SaveUnlock.prepareSave(profileRoot, NativeLibrary.getSavePath(titleId.toString()), assets, true)
+                } else {
+                    val ordinary = requireNotNull(songProfile)
+                    val path = NativeLibrary.getSavePath(titleId.toString())
+                    ordinary.seed(profileRoot.toPath(), path)
+                    val unlock = intent.getBooleanExtra("unlock_all", true)
+                    if (unlock) M39SaveUnlock.prepareSave(ordinary.root.toFile(), path, assets, true)
+                    if (!ordinary.configure(path, unlock)) throw StartFailure(R.string.eden_test_profile_failed)
                 }
                 // A candidate can activate only after the core checks the actual winning game files.
                 VisualStyleBackend.configure(styleRequest, styleStore.archive.absolutePath)
@@ -394,16 +403,16 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
             }
             runOnUiThread {
                 profileRetired=true
-                // This process contains one diagnostic session, so Eden singletons/caches
-                // never persist into a later benchmark with a newly created private root.
-                if (this !is EdenTestActivity) sessionActive.set(false)
+                // Eden captures SaveDir in its VFS at initialization. The next
+                // profile must use a new core, even after a failed boot.
                 retireTestProcessIfFinished()
             }
         }, "PJDV-Eden-release").start()
     }
     private fun retireTestProcessIfFinished() {
-        if (this is EdenTestActivity && profileRetired && isDestroyed &&
-            android.app.Application.getProcessName()==packageName + ":eden_test")
+        val suffix = if (this is EdenTestActivity) ":eden_test" else ":eden"
+        if (profileRetired && isDestroyed &&
+            android.app.Application.getProcessName() == packageName + suffix)
             android.os.Process.killProcess(android.os.Process.myPid())
     }
     private fun showFailure(reason: String) {

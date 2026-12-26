@@ -10,6 +10,13 @@ PJDV M39 runs the Japanese Switch edition of Hatsune Miku: Project DIVA MEGA39�
 - Android 9 (API 28) or later, ARM64 and Vulkan.
 - **Huawei devices require 卓易通.** We have not tested on Huawei devices and cannot guarantee that the app will install or run.
 
+## Android 0.1.0-preview15
+
+- Compatible song mods can use IDs above 999. Libraries with more than 300 songs store additional best scores, combos and completion rates separately.
+- Saves follow the enabled packs, song data and charts. Changing selection order keeps the same profile. If scores seem to be missing, restore the same pack names, versions and difficulty. Back up your saves and packs before updating.
+- Song selection now displays completion rates below 1% correctly. For example, 0.24% could appear as 4.00%. AutoPlay still leaves regular scores untouched.
+- Local tests covered 410 synthetic song entries and APK validation. Full-song save testing on Android hardware is pending. The Apple converter repairs PV 1380 during conversion. Android needs a compatible pack with the corrected chart.
+
 ## Android 0.1.0-preview14
 
 - Choose MEGA39’s, Future Tone or Future Tone HD in the launcher. You can also select the next style from the in-game ⋯ menu. Return to the launcher and start the game again to apply it.
@@ -66,7 +73,7 @@ See the [Ghost Rule cover-screen measurements](docs/FOLD7-PREVIEW9.md) for resul
 
 ## Install and play
 
-1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview14-integrated.apk`. If you use preview10 or preview9-bench1, download this first upgrade manually and match your current package ID. For preview11 through preview13, use the APK matching your installed edition. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview14-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
+1. For a fresh install, use `PJDV-M39-Android-0.1.0-preview15-integrated.apk`. If you use preview10 or preview9-bench1, download this first upgrade manually and match your current package ID. For preview11 through preview13, use the APK matching your installed edition. If you have the original public preview9, keep it and its saves because the signing certificate changed. Install `PJDV-M39-Android-0.1.0-preview15-sidecar.apk` alongside it and select your game files in PJDV M39 Bench. Both APKs have identical features and exclude game images and keys.
 2. In the launcher, open the game files screen and select your own Japanese MEGA39’s XCI and `prod.keys` through the Android file picker. Keep the XCI available at its selected location.
 3. Choose native resolution, 720p or 1080p, and a 30 or 60 FPS target. 1080p/60 is experimental. Open the controller editor to move and resize individual controls. During play, the on-screen menu toggles the controller and performance overlay independently.
 4. The Mod manager accepts ZIP, single-volume RAR4/RAR5 and extracted folders. Encrypted, split or linked RAR archives are unsupported. It detects conflicts and reports packages that require PC-to-Switch conversion. AutoPlay for the verified Japanese 1.0.9 build uses an isolated save. Google Sans with Noto CJK fallback can supply glyphs for lyrics, song titles and costume names.

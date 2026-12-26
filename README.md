@@ -10,6 +10,13 @@ PJDV M39 是《初音未来 Project DIVA MEGA39’s》的独立 Android 应用�
 - Android 9（API 28）或更高版本、ARM64 和 Vulkan。
 - **华为设备需要使用卓易通。** 我们尚未在华为设备上测试，无法保证安装成功或游戏能正常运行。
 
+## Android 0.1.0-preview15
+
+- 已适配的 Mod 曲包支持 1000 以上的曲号。曲库超过 300 首时，额外的最高分、连击和达成率会单独保存。
+- 按启用的包、曲目数据和谱面区分存档。改变勾选顺序不会换档。若换包后看不到原成绩，请恢复相同的包名、曲包版本及难度。升级前请备份原存档和曲包。
+- 修正选曲页低于 1% 时的达成率显示，例如 0.24% 曾被显示为 4.00%。AutoPlay 测试成绩仍不会写入普通档。
+- 本版通过 410 条模拟曲目记录的本地测试和 APK 校验。尚未在 Android 真机完成整曲存档复测。Apple 版的 PV 1380 修正发生在曲包转换阶段，Android 需使用已修正的兼容包。
+
 ## Android 0.1.0-preview14
 
 - 在启动页选择 MEGA39’s、Future Tone 或 Future Tone HD。游戏中也可以从右上角「⋯」预选下一档，返回启动页再开始游戏即可生效。
@@ -77,11 +84,11 @@ Fold7 外屏实测与采样方法见[《ゴーストルール》测试记录](do
 
 ## 安装
 
-1. 全新安装选 `PJDV-M39-Android-0.1.0-preview14-integrated.apk`。从 preview10 或 preview9-bench1 首次升级需要手动下载并安装。已装 preview10 至 preview13 时，选和当前包名一致的版本覆盖安装。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview14-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
+1. 全新安装选 `PJDV-M39-Android-0.1.0-preview15-integrated.apk`。从 preview10 或 preview9-bench1 首次升级需要手动下载并安装。已装 preview10 至 preview13 时，选和当前包名一致的版本覆盖安装。更早的公开 preview9 与本版签名不同，请保留旧应用及存档，选择 `PJDV-M39-Android-0.1.0-preview15-sidecar.apk` 并排安装，在 PJDV M39 Bench 中重新选择游戏文件。两版功能相同，均不含 XCI 或密钥。
 2. 在 Android 文件管理器中打开 APK 安装。以下 ADB 命令仅适用于集成版。请连接一台已授权的设备，在下载目录执行。跑分采集脚本不会代为安装应用。
 
 ```sh
-adb -d install -r PJDV-M39-Android-0.1.0-preview14-integrated.apk
+adb -d install -r PJDV-M39-Android-0.1.0-preview15-integrated.apk
 adb -d shell am start -n org.pjdv.android/org.pjdv.android.MainActivity
 ```
 

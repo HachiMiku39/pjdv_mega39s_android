@@ -23,6 +23,7 @@ script_dir=$(cd "$(dirname "$0")" && pwd -P)
 python3 "$script_dir/eden/prepare_source.py" "$source_dir"
 python3 "$script_dir/eden/prepare_autoplay.py" "$source_dir"
 python3 "$script_dir/eden/prepare_display.py" "$source_dir"
+python3 "$script_dir/eden/prepare_scores.py" "$source_dir" "$android_ndk"
 shader_compiler=${GLSLANGVALIDATOR:-$(command -v glslangValidator || true)}
 if [ ! -x "$shader_compiler" ]; then
     echo "Set GLSLANGVALIDATOR to a host glslangValidator executable" >&2
