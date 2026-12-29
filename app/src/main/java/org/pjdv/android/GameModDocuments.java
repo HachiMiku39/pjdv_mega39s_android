@@ -15,18 +15,69 @@ public final class GameModDocuments {
     private GameModDocuments() {}
     public static String installArchive(GameModStore store, Context context, Uri uri, String name) throws IOException {
         ContentResolver resolver=context.getContentResolver();
-        ParcelFileDescriptor descriptor;
-        try { descriptor=resolver.openFileDescriptor(uri,"r"); }
-        catch(FileNotFoundException unavailable){ descriptor=null; }
-        if(descriptor!=null){
-            try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(descriptor)){
-                File file=descriptor.getStatSize() >= 0 ? new File("/proc/self/fd/"+descriptor.getFd()) : null;
-                return store.installArchive(name,in,file);
+        try {
+            ParcelFileDescriptor descriptor;
+            try { descriptor=resolver.openFileDescriptor(uri,"r"); }
+            catch(FileNotFoundException unavailable){ descriptor=null; }
+            if(descriptor!=null){
+                try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(descriptor)){
+                    File file=descriptor.getStatSize() >= 0 ? new File("/proc/self/fd/"+descriptor.getFd()) : null;
+                    return store.installArchive(name,in,file);
+                }
+            }
+            try(InputStream in=resolver.openInputStream(uri)){
+                if(in==null)throw new IOException("Cannot open the selected Mod archive");
+                return store.install(name,in);
+            }
+        } catch (GameModAnalysis.Problem e) {
+            if (e.kind == GameModAnalysis.Kind.NEEDS_CONVERSION) {
+                java.nio.file.Path gameRomFs = new File(context.getFilesDir(), "GameProgram/game.romfs").toPath();
+                if (java.nio.file.Files.isRegularFile(gameRomFs)) {
+                    return tryConvertPcSongArchive(store, resolver, uri, name, gameRomFs, e);
+                }
+            }
+            throw e;
+        }
+    }
+
+    private static String tryConvertPcSongArchive(GameModStore store, ContentResolver resolver, Uri uri,
+                                                  String name, java.nio.file.Path gameRomFs,
+                                                  GameModAnalysis.Problem original) throws IOException {
+        boolean[] hasModPvDb = {false};
+        try (InputStream in = resolver.openInputStream(uri)) {
+            if (in == null) throw original;
+            try (BufferedInputStream buf = new BufferedInputStream(in, 64 * 1024)) {
+                if (GameModArchive.isRar(buf)) {
+                    GameModArchive.visit(buf, (entry, dir, size, crc, opener) -> {
+                        if (!dir && (entry.equals("rom/mod_pv_db.txt") || entry.endsWith("/rom/mod_pv_db.txt"))) hasModPvDb[0] = true;
+                    });
+                } else {
+                    try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(buf)) {
+                        for (java.util.zip.ZipEntry ze; (ze = zip.getNextEntry()) != null; ) {
+                            String en = ze.getName();
+                            if (!ze.isDirectory() && (en.equals("rom/mod_pv_db.txt") || en.endsWith("/rom/mod_pv_db.txt"))) hasModPvDb[0] = true;
+                        }
+                    }
+                }
             }
         }
-        try(InputStream in=resolver.openInputStream(uri)){
-            if(in==null)throw new IOException("Cannot open the selected Mod archive");
-            return store.install(name,in);
+        if (!hasModPvDb[0]) throw original;
+        try (InputStream in = resolver.openInputStream(uri)) {
+            if (in == null) throw original;
+            try (BufferedInputStream buf = new BufferedInputStream(in, 64 * 1024)) {
+                if (GameModArchive.isRar(buf)) {
+                    return store.installPcSongContents(name, visitor -> GameModArchive.visit(buf, visitor), gameRomFs, GameModPcVideo::convert);
+                }
+                try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(buf)) {
+                    return store.installPcSongContents(name, visitor -> {
+                        for (java.util.zip.ZipEntry ze; (ze = zip.getNextEntry()) != null; ) {
+                            visitor.file(ze.getName(), ze.isDirectory(), ze.getSize(), ze.getCrc(), () -> new FilterInputStream(zip) {
+                                @Override public void close() { /* owned by outer zip */ }
+                            });
+                        }
+                    }, gameRomFs, GameModPcVideo::convert);
+                }
+            }
         }
     }
 
@@ -44,13 +95,22 @@ public final class GameModDocuments {
         String prefix=GameModAnalysis.containerPrefix(name);
         GameModStore.Contents content=v->walk(resolver,tree,rootId,prefix,v);
         GameModAnalysis.Scan scan=new GameModAnalysis.Scan();
+        boolean[] hasModPvDb={false};
         content.visit((path,dir,size,crc,opener)->{
             scan.add(path,dir,size);
+            if(!dir && (path.equals("rom/mod_pv_db.txt") || path.endsWith("/rom/mod_pv_db.txt"))) hasModPvDb[0]=true;
             if(!dir && GameModAnalysis.config(path)){
                 try(InputStream in=opener.open()){scan.config(path,GameModAnalysis.readConfig(in));}
             }
         });
-        scan.finish().requireLayer();
+        GameModAnalysis analysis=scan.finish();
+        if(analysis.kind==GameModAnalysis.Kind.NEEDS_CONVERSION && hasModPvDb[0]){
+            java.nio.file.Path gameRomFs=new File(context.getFilesDir(),"GameProgram/game.romfs").toPath();
+            if(java.nio.file.Files.isRegularFile(gameRomFs)){
+                return store.installPcSongContents(name,content,gameRomFs,GameModPcVideo::convert);
+            }
+        }
+        analysis.requireLayer();
         return store.install(name,content,false);
     }
 

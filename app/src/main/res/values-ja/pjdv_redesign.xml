@@ -55,6 +55,19 @@
     <string name="mod_delete_title">Mod を削除しますか？</string>
     <string name="mod_delete_message">「%1$s」を PJDV から削除しますか？元の圧縮ファイルやフォルダーは残ります。</string>
     <string name="mod_deleted">「%1$s」を削除しました。</string>
+    <string name="mod_busy_wait">別の Mod 操作を実行中です。しばらくお待ちください。</string>
+    <string name="mod_console_running">実行中…</string>
+    <string name="mod_console_done">完了</string>
+    <string name="mod_console_error">失敗</string>
+    <string name="mod_console_copy">ログをコピー</string>
+    <string name="mod_console_copied">コピー済み</string>
+    <string name="mod_console_close">閉じる</string>
+    <string name="mod_console_view_log">ログを見る</string>
+    <string name="mod_console_title_install">Mod をインストール中</string>
+    <string name="mod_console_title_toggle">Mod 構成を適用中</string>
+    <string name="mod_console_title_delete">Mod を削除中</string>
+    <string name="mod_console_title_disable_all">すべての Mod を無効化中</string>
+    <string name="mod_console_title_verify">Mod 整合性を確認中</string>
     <string name="cancel">キャンセル</string>
 
     <string name="mod_dl_downloading">ダウンロード中</string>

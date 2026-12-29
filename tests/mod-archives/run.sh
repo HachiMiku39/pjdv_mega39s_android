@@ -13,8 +13,8 @@ python3 -B tests/mod-archives/fixtures.py "$out/fixtures"
 clang -std=gnu11 -O1 -dynamiclib -fvisibility=hidden -D'PLATFORM_CONFIG_H="darwin_config.h"' \
   -I"$v" -I"$v/include" -I"$v/src" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" \
   app/src/main/cpp/ModRar.c "$v"/src/*.c -liconv -lz -o "$out/libpjdv_rar.dylib"
-"$JAVA_HOME/bin/javac" -encoding UTF-8 -d "$out" "$src"/GameMod{Store,Analysis,Archive}.java \
-  tests/eden-core/{ModAnalysisBoundaries,GameModRegression}.java tests/mod-archives/ArchiveTest.java
+"$JAVA_HOME/bin/javac" -encoding UTF-8 -d "$out" "$src"/GameMod{Store,Layers,Sprites,Analysis,Archive,Composer,Farc,Formats,PcSongConverter,Usm}.java "$src"/RomFsReader.java "$src"/M39SongProfiles.java \
+  tests/eden-core/{ModAnalysisBoundaries,GameModRegression,ModCompositionTest}.java tests/mod-archives/ArchiveTest.java
 run_test() {
     local testname="$1"
     shift
@@ -22,4 +22,5 @@ run_test() {
 }
 run_test GameModRegression "$out/existing"
 run_test org.pjdv.android.ModAnalysisBoundaries "$out"
+run_test org.pjdv.android.ModCompositionTest "$out"
 run_test org.pjdv.android.ArchiveTest "$out/fixtures" "$out/store"

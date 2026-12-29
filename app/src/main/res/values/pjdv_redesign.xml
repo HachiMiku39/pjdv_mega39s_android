@@ -55,6 +55,19 @@
     <string name="mod_delete_title">Remove mod?</string>
     <string name="mod_delete_message">Remove “%1$s” from PJDV? Your original archive or folder will not be affected.</string>
     <string name="mod_deleted">Removed “%1$s”.</string>
+    <string name="mod_busy_wait">Another Mod operation is in progress. Please wait.</string>
+    <string name="mod_console_running">Running…</string>
+    <string name="mod_console_done">Success</string>
+    <string name="mod_console_error">Failed</string>
+    <string name="mod_console_copy">Copy log</string>
+    <string name="mod_console_copied">Copied</string>
+    <string name="mod_console_close">Close</string>
+    <string name="mod_console_view_log">View log</string>
+    <string name="mod_console_title_install">Installing Mod</string>
+    <string name="mod_console_title_toggle">Applying Mod changes</string>
+    <string name="mod_console_title_delete">Removing Mod</string>
+    <string name="mod_console_title_disable_all">Disabling all Mods</string>
+    <string name="mod_console_title_verify">Verifying Mod integrity</string>
     <string name="cancel">Cancel</string>
 
     <string name="mod_dl_downloading">Downloading</string>

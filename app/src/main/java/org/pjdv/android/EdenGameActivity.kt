@@ -289,12 +289,15 @@ open class EdenGameActivity : Activity(), SurfaceHolder.Callback {
                     M39SongProfiles.plan(profileRoot.toPath()).also { it.prepare() }
                 if (!nativeInitialized) {
                     NativeLibrary.setAppDirectory(profileRoot.canonicalPath)
-                    if (songProfile != null && !M39SongProfiles.attach(songProfile.domain))
-                        throw StartFailure(R.string.eden_test_profile_failed)
                     NativeConfig.initializeGlobalConfig()
                     NativeLibrary.initializeSystem(false)
                     NativeLibrary.initializeGpuDriver(applicationInfo.nativeLibraryDir + "/", "", "", "")
                     nativeInitialized = true
+                }
+                // Attach AFTER initializeGlobalConfig()/initializeSystem() so empty save_directory
+                // in config.ini cannot overwrite EdenPath::SaveDir back to the stock nand folder.
+                if (songProfile != null && !M39SongProfiles.attach(songProfile.domain)) {
+                    throw StartFailure(R.string.eden_test_profile_failed)
                 }
                 if (!NativeLibrary.reloadKeys()) throw StartFailure(R.string.eden_no_keys)
                 GameMetadata.resetMetadata()

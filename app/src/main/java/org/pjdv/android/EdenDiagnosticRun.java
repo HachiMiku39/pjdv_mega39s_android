@@ -26,6 +26,7 @@ public final class EdenDiagnosticRun implements Closeable {
         try {
             FileLock lock=channel.tryLock();
             if (lock==null) throw new IOException("Another game session is active");
+            GameModStore.recover(dir);
             return channel;
         } catch (OverlappingFileLockException e) { channel.close(); throw new IOException("Game session busy",e); }
         catch (IOException | RuntimeException e) { channel.close(); throw e; }

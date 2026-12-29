@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -58,6 +60,7 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
     private val root = EdenGameActivity.root(app)
     private val store = GameModStore(root.toPath())
     private val resolver = app.contentResolver
+    private val sessionMutex = Mutex()
     private val nextDownloadId = AtomicLong(1L)
     private val downloadJobs = mutableMapOf<Long, Job>()
 
@@ -77,37 +80,124 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
         private set
     var enabledOnImport by mutableStateOf<String?>(null)
         private set
+    var consoleState by mutableStateOf(ModConsoleState())
+        private set
+    private val nextLogId = AtomicLong(1L)
 
-    init { change { null } }
+    init { refreshSilently() }
 
-    private fun change(operation: () -> String?) {
+    private fun formatElapsed(startMs: Long): String {
+        val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(0L)
+        return String.format(java.util.Locale.ROOT, "%02d.%02d", elapsed / 1000L, (elapsed % 1000L) / 10L)
+    }
+
+    private fun appendConsoleLine(startMs: Long, level: String, text: String) {
+        val line = ConsoleLine(nextLogId.getAndIncrement(), level, text, formatElapsed(startMs))
+        viewModelScope.launch(Dispatchers.Main.immediate) {
+            val current = consoleState.lines
+            val trimmed = if (current.size >= 400) current.drop(current.size - 399) else current
+            consoleState = consoleState.copy(lines = trimmed + line)
+        }
+    }
+
+    fun reopenConsole() {
+        if (consoleState.lines.isNotEmpty()) {
+            consoleState = consoleState.copy(visible = true)
+        }
+    }
+
+    fun dismissConsole() {
+        if (consoleState.status != ConsoleStatus.RUNNING) {
+            consoleState = consoleState.copy(visible = false)
+        }
+    }
+
+    private fun refreshSilently() {
         if (busy) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                items = sessionMutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        EdenDiagnosticRun.acquireOrdinary(root).use { store.list() }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = archiveMessage(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    private fun change(titleRes: Int, operation: () -> String?) {
+        if (busy) {
+            notice = getApplication<Application>().getString(R.string.mod_busy_wait)
+            return
+        }
         busy = true
         error = null
         notice = null
         enabledOnImport = null
+        val startMs = System.currentTimeMillis()
+        val app = getApplication<Application>()
+        val title = app.getString(titleRes)
+        consoleState = ModConsoleState(
+            visible = true,
+            title = title,
+            status = ConsoleStatus.RUNNING,
+            summary = null,
+            lines = listOf(ConsoleLine(nextLogId.getAndIncrement(), "STEP", title, "00.00"))
+        )
         viewModelScope.launch {
             try {
-                val (updated, outcome) = withContext(Dispatchers.IO) {
-                    EdenDiagnosticRun.acquireOrdinary(root).use {
-                        // An activation conflict leaves the imported package installed and disabled.
-                        val result = try { Result.success(operation()) }
-                            catch (e: IOException) { Result.failure(e) }
-                        store.list() to result
+                val (updated, outcome) = sessionMutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        var result: Result<String?> = Result.success(null)
+                        val list = EdenDiagnosticRun.acquireOrdinary(root).use {
+                            GameModStore.withLogSink({ lvl, msg -> appendConsoleLine(startMs, lvl, msg) }) {
+                                result = try {
+                                    Result.success(operation())
+                                } catch (e: IOException) {
+                                    Result.failure(e)
+                                }
+                            }
+                            store.list()
+                        }
+                        list to result
                     }
                 }
                 items = updated
                 val msg = outcome.getOrThrow()
                 if (msg != null) {
-                    if (msg.startsWith("IMPORT:")) enabledOnImport = msg.removePrefix("IMPORT:")
-                    else notice = msg
+                    if (msg.startsWith("IMPORT:")) {
+                        val imported = msg.removePrefix("IMPORT:")
+                        enabledOnImport = imported
+                        val summary = app.getString(R.string.mod_enabled_next, imported)
+                        appendConsoleLine(startMs, "OK", summary)
+                        consoleState = consoleState.copy(status = ConsoleStatus.SUCCESS, summary = summary)
+                    } else {
+                        notice = msg
+                        appendConsoleLine(startMs, "OK", msg)
+                        consoleState = consoleState.copy(status = ConsoleStatus.SUCCESS, summary = msg)
+                    }
+                } else {
+                    consoleState = consoleState.copy(status = ConsoleStatus.SUCCESS, summary = app.getString(R.string.mod_console_done))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GameModAnalysis.Problem) {
-                error = problemMessage(e)
+                val msg = problemMessage(e)
+                error = msg
+                appendConsoleLine(startMs, "ERR", msg)
+                consoleState = consoleState.copy(status = ConsoleStatus.ERROR, summary = msg)
             } catch (e: Exception) {
-                error = archiveMessage(e)
+                val msg = archiveMessage(e)
+                error = msg
+                appendConsoleLine(startMs, "ERR", msg)
+                consoleState = consoleState.copy(status = ConsoleStatus.ERROR, summary = msg)
             } finally {
                 busy = false
             }
@@ -131,7 +221,7 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
         return messageId?.let { getApplication<Application>().getString(it) } ?: (e.localizedMessage ?: e.javaClass.simpleName)
     }
 
-    fun install(uri: Uri, folder: Boolean) = change {
+    fun install(uri: Uri, folder: Boolean) = change(R.string.mod_console_title_install) {
         val name = if (folder) {
             GameModDocuments.install(store, getApplication<Application>(), uri)
         } else {
@@ -144,22 +234,22 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
         "IMPORT:$name"
     }
 
-    fun toggle(item: GameModStore.Item) = change {
+    fun toggle(item: GameModStore.Item) = change(R.string.mod_console_title_toggle) {
         store.enable(item.name, !item.enabled)
         null
     }
 
-    fun remove(item: GameModStore.Item) = change {
+    fun remove(item: GameModStore.Item) = change(R.string.mod_console_title_delete) {
         store.delete(item.name)
         getApplication<Application>().getString(R.string.mod_deleted, item.name)
     }
 
-    fun disableAll() = change {
+    fun disableAll() = change(R.string.mod_console_title_disable_all) {
         val count = store.disableAll()
         if (count > 0) getApplication<Application>().getString(R.string.mod_disabled_all, count) else null
     }
 
-    fun verifyAll() = change {
+    fun verifyAll() = change(R.string.mod_console_title_verify) {
         val report = store.verifyAll()
         val app = getApplication<Application>()
         if (report.ok()) app.getString(R.string.mod_verify_ok, report.total)
@@ -273,19 +363,42 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
                     ensureActive()
                     var installedName: String? = null
                     var activated = false
-                    val updatedList = EdenDiagnosticRun.acquireOrdinary(root).use {
-                        installedName = store.installArchive(resolvedName, tempFile)
-                        try {
-                            store.enable(installedName!!, true)
-                            activated = true
-                        } catch (_: IOException) {
-                            // Leave installed but disabled if it conflicts with an active mod.
-                            activated = false
+                    var conflictMsg: String? = null
+                    val dlStartMs = System.currentTimeMillis()
+                    val dlTitle = getApplication<Application>().getString(R.string.mod_console_title_install)
+                    withContext(Dispatchers.Main) {
+                        consoleState = ModConsoleState(
+                            visible = true,
+                            title = dlTitle,
+                            status = ConsoleStatus.RUNNING,
+                            summary = null,
+                            lines = listOf(ConsoleLine(nextLogId.getAndIncrement(), "STEP", "Downloaded: $resolvedName", "00.00"))
+                        )
+                    }
+                    val updatedList = sessionMutex.withLock {
+                        EdenDiagnosticRun.acquireOrdinary(root).use {
+                            GameModStore.withLogSink({ lvl, msg -> appendConsoleLine(dlStartMs, lvl, msg) }) {
+                                installedName = store.installArchive(resolvedName, tempFile)
+                                try {
+                                    store.enable(installedName!!, true)
+                                    activated = true
+                                } catch (e: IOException) {
+                                    // Leave installed but disabled if it conflicts with an active mod.
+                                    activated = false
+                                    conflictMsg = e.localizedMessage ?: e.javaClass.simpleName
+                                    GameModStore.log("ERR", conflictMsg!!)
+                                }
+                            }
+                            store.list()
                         }
-                        store.list()
                     }
                     withContext(Dispatchers.Main) {
                         items = updatedList
+                        consoleState = consoleState.copy(
+                            status = if (activated) ConsoleStatus.SUCCESS else ConsoleStatus.ERROR,
+                            summary = if (activated) getApplication<Application>().getString(R.string.mod_enabled_next, installedName ?: resolvedName)
+                            else conflictMsg
+                        )
                         updateTask(id) {
                             it.copy(
                                 installedName = installedName,
@@ -338,15 +451,20 @@ internal class GameModModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun installFont(uri: Uri) {
-        if (busy) return
+        if (busy) {
+            fontError = getApplication<Application>().getString(R.string.mod_busy_wait)
+            return
+        }
         busy = true
         fontError = null
         viewModelScope.launch {
             try {
-                fontLanguage = withContext(Dispatchers.IO) {
-                    EdenDiagnosticRun.acquireOrdinary(root).use {
-                        resolver.openInputStream(uri)?.use { EdenFontArchive.install(root, it) }
-                            ?: throw IOException("Cannot read ZIP")
+                fontLanguage = sessionMutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        EdenDiagnosticRun.acquireOrdinary(root).use {
+                            resolver.openInputStream(uri)?.use { EdenFontArchive.install(root, it) }
+                                ?: throw IOException("Cannot read ZIP")
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -524,6 +642,14 @@ internal fun GameModPanel(model: GameModModel, fold: FoldGeometry? = null) {
                                 Text(stringResource(R.string.mod_stock_mode), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                             }
                         }
+                        if (model.consoleState.lines.isNotEmpty()) {
+                            TextButton(
+                                onClick = { model.reopenConsole() },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                Text(stringResource(R.string.mod_console_view_log), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                            }
+                        }
                     }
                 }
 
@@ -532,6 +658,11 @@ internal fun GameModPanel(model: GameModModel, fold: FoldGeometry? = null) {
                 }
             }
         }
+
+        ModInstallConsoleDialog(
+            state = model.consoleState,
+            onDismiss = { model.dismissConsole() }
+        )
 
         // Status / Error banners
         model.error?.let { err ->

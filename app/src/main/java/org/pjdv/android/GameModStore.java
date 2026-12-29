@@ -4,7 +4,6 @@ import java.io.*;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
-import java.util.stream.Stream;
 import java.util.zip.*;
 
 /** Data-only Switch LayeredFS packages. Stage on the same volume as the final mount. */
@@ -20,6 +19,26 @@ public final class GameModStore {
         root = coreRoot;
         disabled = root.resolve("PjdvMods/disabled");
         mounts = root.resolve("load").resolve(TITLE);
+    }
+
+    @FunctionalInterface interface LogSink { void log(String level, String message); }
+    private static final ThreadLocal<LogSink> LOG_SINK = new ThreadLocal<>();
+
+    static void withLogSink(LogSink sink, ThrowingRun task) throws IOException {
+        LogSink prev = LOG_SINK.get();
+        LOG_SINK.set(sink);
+        try { task.run(); }
+        finally {
+            if (prev == null) LOG_SINK.remove();
+            else LOG_SINK.set(prev);
+        }
+    }
+
+    @FunctionalInterface interface ThrowingRun { void run() throws IOException; }
+
+    static void log(String level, String message) {
+        LogSink sink = LOG_SINK.get();
+        if (sink != null) sink.log(level, message);
     }
 
     public static final class Item {
@@ -59,7 +78,18 @@ public final class GameModStore {
         return name;
     }
 
+    static void recover(Path home) throws IOException {
+        synchronized (GameModStore.class) { new GameModLayers(home).recover(); }
+    }
+
     public List<Item> list() throws IOException {
+        synchronized (GameModStore.class) {
+            recover(root);
+            return listCurrent();
+        }
+    }
+
+    private List<Item> listCurrent() throws IOException {
         List<Item> items = new ArrayList<>();
         for (Path parent : new Path[]{disabled, mounts}) {
             if (!Files.isDirectory(parent)) continue;
@@ -156,7 +186,7 @@ public final class GameModStore {
     public String installDirectory(String name, Path source) throws IOException {
         if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Select a regular Mod directory");
         Path base = source.toRealPath();
-        Path dest = root.toAbsolutePath().normalize();
+        Path dest = Files.exists(root) ? root.toRealPath() : root.toAbsolutePath().normalize();
         if (base.startsWith(dest) || dest.startsWith(base)) throw new IOException("Cannot import a directory containing the Mod store");
         GameModAnalysis.inspect(base).requireLayer();
         String prefix = GameModAnalysis.containerPrefix(base.getFileName().toString());
@@ -173,15 +203,93 @@ public final class GameModStore {
         }), false);
     }
 
+    /**
+     * Converts a raw PC movie-only song folder natively inside the app using GameProgram/game.romfs
+     * and Android's hardware MediaCodec (VP9->H.264), then stages it as a Switch LayeredFS Mod.
+     */
+    String installPcSongDirectory(String rawName, Path sourceDir, Path gameRomFs,
+                                  GameModPcSongConverter.VideoConverter video) throws IOException {
+        synchronized (GameModStore.class) {
+            String name = label(rawName);
+            log("STEP", "Validating PC song package: " + name);
+            for (Item item : list()) if (item.name.equalsIgnoreCase(name)) {
+                log("ERR", "Already installed: " + item.name);
+                throw new GameModAnalysis.Problem(GameModAnalysis.Kind.CONFLICT, "Already installed: " + item.name);
+            }
+            if (!Files.isRegularFile(gameRomFs, LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Missing base game.romfs (import the game first)");
+            }
+            Files.createDirectories(disabled);
+            try (DirectoryStream<Path> stale = Files.newDirectoryStream(disabled.getParent(), ".import-*")) {
+                for (Path path : stale) removeTree(path);
+            }
+            Path stage = Files.createTempDirectory(disabled.getParent(), ".import-pc-");
+            try (RomFsReader reader = new RomFsReader(gameRomFs)) {
+                Path outRomfs = stage.resolve("romfs");
+                Files.createDirectories(outRomfs);
+                int count = GameModPcSongConverter.convert(sourceDir, reader.asLookup(), outRomfs, video);
+                Files.move(stage, disabled.resolve(PREFIX + name), StandardCopyOption.ATOMIC_MOVE);
+                new GameModLayers(root).forget(PREFIX + name);
+                log("OK", "Staged converted PC song pack: " + name + " (" + count + " song(s))");
+                return name;
+            } finally {
+                removeTree(stage);
+            }
+        }
+    }
+
+    /** Extracts a raw PC song archive/tree into a temporary directory, converts it natively, and deletes the temp copy. */
+    String installPcSongContents(String rawName, Contents contents, Path gameRomFs,
+                                 GameModPcSongConverter.VideoConverter video) throws IOException {
+        synchronized (GameModStore.class) {
+            String name = label(rawName);
+            Files.createDirectories(disabled);
+            Path tmpSrc = Files.createTempDirectory(disabled.getParent(), ".pc-src-");
+            try {
+                log("STEP", "Extracting PC song package for native conversion: " + name);
+                byte[] buf = new byte[64 * 1024];
+                int[] extracted = {0};
+                contents.visit((key, dir, size, crc, opener) -> {
+                    if (dir) return;
+                    String norm = key.replace('\\', '/');
+                    if (norm.contains("__MACOSX/") || norm.startsWith("._") || norm.contains("/._") || norm.endsWith(".DS_Store")) return;
+                    if (norm.startsWith("/") || norm.contains("..")) throw new IOException("Invalid PC Mod path: " + norm);
+                    if (!norm.startsWith("rom/") && !norm.contains("/rom/")) return;
+                    if (norm.contains("/photo_print/") || norm.startsWith("rom/photo_print/")) return;
+                    if (norm.endsWith(".bak") || norm.endsWith("未汉化.txt") || norm.endsWith("/lyrics.txt")) return;
+                    Path target = tmpSrc.resolve(norm);
+                    Files.createDirectories(target.getParent());
+                    try (InputStream in = opener.open();
+                         OutputStream out = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
+                        for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
+                    }
+                    extracted[0]++;
+                    if (extracted[0] <= 5 || extracted[0] % 25 == 0) {
+                        log("INFO", "Extract: " + norm);
+                    }
+                });
+                log("OK", "Extracted " + extracted[0] + " PC asset(s)");
+                return installPcSongDirectory(name, tmpSrc, gameRomFs, video);
+            } finally {
+                removeTree(tmpSrc);
+            }
+        }
+    }
+
     String install(String rawName, Contents contents, boolean drain) throws IOException {
         synchronized (GameModStore.class) {
             String name = label(rawName);
-            for (Item item : list()) if (item.name.equalsIgnoreCase(name)) throw new GameModAnalysis.Problem(GameModAnalysis.Kind.CONFLICT, "Already installed: " + item.name);
+            log("STEP", "Validating package: " + name);
+            for (Item item : list()) if (item.name.equalsIgnoreCase(name)) {
+                log("ERR", "Already installed: " + item.name);
+                throw new GameModAnalysis.Problem(GameModAnalysis.Kind.CONFLICT, "Already installed: " + item.name);
+            }
             Files.createDirectories(disabled);
             try (DirectoryStream<Path> stale = Files.newDirectoryStream(disabled.getParent(), ".import-*")) {
                 for (Path path : stale) removeTree(path);
             }
             Path stage = Files.createTempDirectory(disabled.getParent(), ".import-");
+            int[] fileCount = {0};
             try {
                 GameModAnalysis.Scan scan = new GameModAnalysis.Scan();
                 long[] total = {0}, written = {0}, nextSpaceCheck = {0};
@@ -192,7 +300,13 @@ public final class GameModStore {
                     boolean config = !dir && GameModAnalysis.config(key);
                     if (relative == null && !drain && !config) return;
                     Path target = relative == null ? null : stage.resolve("romfs").resolve(relative);
-                    if (target != null) Files.createDirectories(target.getParent());
+                    if (target != null) {
+                        Files.createDirectories(target.getParent());
+                        fileCount[0]++;
+                        if (fileCount[0] <= 8 || fileCount[0] % 25 == 0) {
+                            log("INFO", "Extract: " + relative);
+                        }
+                    }
                     ByteArrayOutputStream metadata = config ? new ByteArrayOutputStream() : null;
                     long read = 0; CRC32 checksum = new CRC32();
                     try (InputStream input = opener.open();
@@ -222,7 +336,10 @@ public final class GameModStore {
                     if (config) scan.config(key, metadata.toByteArray());
                 });
                 scan.finish().requireLayer();
+                log("OK", String.format(Locale.ROOT, "Extracted %d file(s) (%.2f MB)", fileCount[0], written[0] / (1024.0 * 1024.0)));
                 Files.move(stage, disabled.resolve(PREFIX + name), StandardCopyOption.ATOMIC_MOVE);
+                new GameModLayers(root).forget(PREFIX + name);
+                log("OK", "Staged package: " + name);
                 return name;
             } finally { removeTree(stage); }
         }
@@ -230,108 +347,57 @@ public final class GameModStore {
 
     public void enable(String name, boolean on) throws IOException {
         synchronized (GameModStore.class) {
-            String folder = PREFIX + label(name);
-            Path from = (on ? disabled : mounts).resolve(folder);
-            Path to = (on ? mounts : disabled).resolve(folder);
-            Files.createDirectories(to.getParent());
-            if (!Files.isDirectory(from.resolve("romfs"))) throw new IOException("Package missing");
-            if (on) {
-                try (DirectoryStream<Path> active = Files.newDirectoryStream(mounts)) {
-                    for (Path other : active) if (Files.isDirectory(other.resolve("romfs"), LinkOption.NOFOLLOW_LINKS)) checkOverlap(from, other);
-                }
-            }
-            Files.move(from, to, StandardCopyOption.ATOMIC_MOVE);
+            new GameModLayers(root).change(Collections.singletonList(PREFIX + label(name)), on);
         }
     }
 
     public void delete(String name) throws IOException {
         synchronized (GameModStore.class) {
-            String folder = PREFIX + label(name);
-            boolean removed = false;
-            for (Path parent : new Path[]{mounts, disabled}) {
-                Path target = parent.resolve(folder);
-                if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-                    removeTree(target);
-                    removed = true;
-                }
-            }
-            if (!removed) throw new IOException("Package missing");
+            recover(root);
+            String folder=PREFIX+label(name);
+            if(Files.exists(mounts.resolve(folder),LinkOption.NOFOLLOW_LINKS))enable(name,false);
+            if(!Files.exists(disabled.resolve(folder),LinkOption.NOFOLLOW_LINKS))throw new IOException("Package missing");
+            removeTree(disabled.resolve(folder));
+            new GameModLayers(root).forget(folder);
         }
     }
 
     public int disableAll() throws IOException {
         synchronized (GameModStore.class) {
-            if (!Files.isDirectory(mounts)) return 0;
-            Files.createDirectories(disabled);
-            int count = 0;
-            try (DirectoryStream<Path> active = Files.newDirectoryStream(mounts, PREFIX + "*")) {
-                for (Path path : active) {
-                    if (!Files.isDirectory(path.resolve("romfs"), LinkOption.NOFOLLOW_LINKS)) continue;
-                    Path dest = disabled.resolve(path.getFileName());
-                    if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS)) removeTree(dest);
-                    Files.move(path, dest, StandardCopyOption.ATOMIC_MOVE);
-                    count++;
-                }
+            recover(root);
+            if(!Files.isDirectory(mounts))return 0;
+            List<String> names=new ArrayList<>();
+            try(DirectoryStream<Path> active=Files.newDirectoryStream(mounts,PREFIX+"*")){
+                for(Path path:active)if(Files.isDirectory(path.resolve("romfs"),LinkOption.NOFOLLOW_LINKS))
+                    names.add(path.getFileName().toString());
             }
-            return count;
+            if(!names.isEmpty())new GameModLayers(root).change(names,false);
+            return names.size();
         }
     }
 
     public VerifyReport verifyAll() throws IOException {
         synchronized (GameModStore.class) {
-            List<Item> items = list();
-            List<String> issues = new ArrayList<>();
-            List<Path> activePaths = new ArrayList<>();
-            int enabledCount = 0;
-            for (Item item : items) {
-                Path base = (item.enabled ? mounts : disabled).resolve(PREFIX + item.name);
-                if (item.fileCount == 0) {
-                    issues.add(item.name + ": empty romfs");
-                }
-                if (item.enabled) {
-                    enabledCount++;
-                    activePaths.add(base);
-                }
+            List<Item> items=list();
+            List<String> issues=new ArrayList<>();
+            int enabledCount=0;
+            for(Item item:items){
+                if(item.fileCount==0)issues.add(item.name+": empty romfs");
+                if(item.enabled)enabledCount++;
             }
-            for (int i = 0; i < activePaths.size(); i++) {
-                for (int j = i + 1; j < activePaths.size(); j++) {
-                    try {
-                        checkOverlap(activePaths.get(i), activePaths.get(j));
-                    } catch (GameModAnalysis.Problem conflict) {
-                        issues.add(conflict.getMessage());
-                    }
-                }
+            try {
+                log("STEP", "Checking " + enabledCount + " mounted Mod layer(s)...");
+                new GameModLayers(root).verify();
+                log("OK", "Integrity check passed (" + items.size() + " installed, " + enabledCount + " enabled)");
+            } catch (GameModAnalysis.Problem e) {
+                log("ERR", e.getMessage());
+                issues.add(e.getMessage());
             }
-            return new VerifyReport(items.size(), enabledCount, issues);
+            return new VerifyReport(items.size(),enabledCount,issues);
         }
     }
 
-    private static void checkOverlap(Path pack, Path other) throws IOException {
-        Path base = pack.resolve("romfs"), peer = other.resolve("romfs");
-        Map<String, Boolean> occupied = new HashMap<>();
-        try (Stream<Path> paths = Files.walk(peer)) {
-            Iterator<Path> it = paths.iterator();
-            while (it.hasNext()) {
-                Path p = it.next();
-                occupied.put(peer.relativize(p).toString().toLowerCase(Locale.ROOT), Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS));
-            }
-        }
-        try (Stream<Path> paths = Files.walk(base)) {
-            Iterator<Path> it = paths.iterator();
-            while (it.hasNext()) {
-                Path p = it.next();
-                String rel = base.relativize(p).toString();
-                Boolean directory = occupied.get(rel.toLowerCase(Locale.ROOT));
-                if (directory != null && !(directory && Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS))) {
-                    String label = other.getFileName().toString();
-                    if (label.startsWith(PREFIX)) label = label.substring(PREFIX.length());
-                    throw new GameModAnalysis.Problem(GameModAnalysis.Kind.CONFLICT, "Conflict: " + label + " / " + rel);
-                }
-            }
-        }
-    }
-
-    private static void removeTree(Path path) throws IOException {
+    static void removeTree(Path path) throws IOException {
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return;
         if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
             try (DirectoryStream<Path> children = Files.newDirectoryStream(path)) {

@@ -55,6 +55,19 @@
     <string name="mod_delete_title">移除 Mod？</string>
     <string name="mod_delete_message">从 PJDV 中删除「%1$s」？原始压缩包或文件夹将保留。</string>
     <string name="mod_deleted">已移除「%1$s」。</string>
+    <string name="mod_busy_wait">正在执行其他 Mod 操作，请稍候。</string>
+    <string name="mod_console_running">执行中…</string>
+    <string name="mod_console_done">已完成</string>
+    <string name="mod_console_error">已失败</string>
+    <string name="mod_console_copy">复制日志</string>
+    <string name="mod_console_copied">已复制</string>
+    <string name="mod_console_close">关闭</string>
+    <string name="mod_console_view_log">查看日志</string>
+    <string name="mod_console_title_install">正在安装 Mod</string>
+    <string name="mod_console_title_toggle">正在应用 Mod 组合</string>
+    <string name="mod_console_title_delete">正在移除 Mod</string>
+    <string name="mod_console_title_disable_all">正在停用全部 Mod</string>
+    <string name="mod_console_title_verify">正在校验 Mod 完整性</string>
     <string name="cancel">取消</string>
 
     <string name="mod_dl_downloading">下载中</string>

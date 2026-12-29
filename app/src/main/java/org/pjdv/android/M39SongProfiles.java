@@ -25,14 +25,18 @@ final class M39SongProfiles {
         home=home.toRealPath();
         Path mounts=home.resolve("load").resolve(GameModStore.TITLE);
         SortedSet<Integer> numbers=new TreeSet<>();
+        Map<Integer,String> pvOwners=new HashMap<>();
+        Map<String,String> pvDbHash=new HashMap<>();
         SortedMap<String,Path> files=new TreeMap<>();
         if(Files.isDirectory(mounts)){
             if(!mounts.toRealPath().equals(mounts))throw new IOException("Linked Mod mount");
             try(DirectoryStream<Path> entries=Files.newDirectoryStream(mounts,"PJDV Mod - *")){
                 for(Path pack: entries){
+                    String packName=pack.getFileName().toString();
                     Path base=pack.resolve("romfs");
                     if(!Files.isDirectory(base) || !base.toRealPath().equals(base))throw new IOException("Invalid layer");
-                    files.put(pack.getFileName().toString()+"/",base);
+                    files.put(packName+"/",base);
+                    Map<Integer,String> packPvNames=new HashMap<>();
                     Files.walkFileTree(base,new SimpleFileVisitor<Path>(){
                         @Override public FileVisitResult visitFile(Path path,BasicFileAttributes a)throws IOException{
                             if(!a.isRegularFile())throw new IOException("Invalid Mod entry");
@@ -41,42 +45,79 @@ final class M39SongProfiles {
                             if(db || name.endsWith(".dsc") || name.equals("gm_pv_list_tbl.farc")){
                                 if(a.size()>(32L<<20)||files.size()>50000)throw new IOException("Oversized song metadata");
                                 files.put(mounts.relativize(path).toString(),path);
-                                if(db)try(BufferedReader r=Files.newBufferedReader(path,StandardCharsets.UTF_8)){
-                                    for(String line;(line=r.readLine())!=null;){
-                                        Matcher m=NAME.matcher(line);
-                                        if(m.find())add(numbers,m.group(1));
+                                if(db){
+                                    String rel=base.relativize(path).toString().replace('\\','/');
+                                    String hash=fileSha256(path);
+                                    String prevHash=pvDbHash.putIfAbsent(rel,hash);
+                                    boolean identicalMergedDb=prevHash!=null && prevHash.equals(hash);
+                                    try(BufferedReader r=Files.newBufferedReader(path,StandardCharsets.UTF_8)){
+                                        for(String line;(line=r.readLine())!=null;){
+                                            Matcher m=NAME.matcher(line);
+                                            if(m.find()){
+                                                int id=add(numbers,m.group(1));
+                                                if(id>0 && !identicalMergedDb){
+                                                    String val=line.substring(line.indexOf('=')+1);
+                                                    packPvNames.put(id,val);
+                                                    String priorOwner=pvOwners.get(id);
+                                                    if(priorOwner!=null && !priorOwner.equals(packName)){
+                                                        throw new GameModAnalysis.Problem(GameModAnalysis.Kind.CONFLICT,
+                                                            "Conflict: duplicate PV "+id+" in "+priorOwner+" + "+packName);
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
                             return FileVisitResult.CONTINUE;
                         }
                     });
+                    for(Integer id:packPvNames.keySet()) pvOwners.put(id,packName);
                 }
             }
         }
         if(files.isEmpty())return new M39SongProfiles(home,"",numbers);
         try{
             MessageDigest sha=MessageDigest.getInstance("SHA-256");
-            byte[] buf=new byte[65536];
             for(Map.Entry<String,Path> e:files.entrySet()){
                 sha.update(e.getKey().getBytes(StandardCharsets.UTF_8));sha.update((byte)0);
                 if(e.getKey().endsWith("/"))continue;
-                MessageDigest content=MessageDigest.getInstance("SHA-256");
-                try(InputStream in=Files.newInputStream(e.getValue())){
-                    for(int n;(n=in.read(buf))!=-1;)content.update(buf,0,n);
-                }
-                sha.update(content.digest());
+                sha.update(fileSha256Bytes(e.getValue()));
             }
             StringBuilder hex=new StringBuilder();
             for(byte b:sha.digest())hex.append(String.format(Locale.ROOT,"%02x",b&255));
             return new M39SongProfiles(home,hex.toString(),numbers);
         }catch(NoSuchAlgorithmException e){throw new AssertionError(e);}
     }
-    private static void add(Set<Integer> ids,String text)throws IOException{
+    private static byte[] fileSha256Bytes(Path file)throws IOException{
+        String key=file.toString()+"\t"+Files.size(file)+"\t"+Files.getLastModifiedTime(file,LinkOption.NOFOLLOW_LINKS).toMillis();
+        byte[] cached=hashCache.get(key);
+        if(cached!=null)return cached;
+        try{
+            MessageDigest content=MessageDigest.getInstance("SHA-256");
+            byte[] buf=new byte[65536];
+            try(InputStream in=Files.newInputStream(file)){
+                for(int n;(n=in.read(buf))!=-1;)content.update(buf,0,n);
+            }
+            byte[] digest=content.digest();
+            if(hashCache.size()>4096)hashCache.clear();
+            hashCache.put(key,digest);
+            return digest;
+        }catch(NoSuchAlgorithmException e){throw new AssertionError(e);}
+    }
+    private static String fileSha256(Path file)throws IOException{
+        byte[] d=fileSha256Bytes(file);
+        StringBuilder sb=new StringBuilder(64);
+        for(byte b:d)sb.append(String.format(Locale.ROOT,"%02x",b&255));
+        return sb.toString();
+    }
+    private static final Map<String,byte[]> hashCache=Collections.synchronizedMap(new LinkedHashMap<>());
+    private static int add(Set<Integer> ids,String text)throws IOException{
         int id;
         try{id=Integer.parseInt(text);}catch(NumberFormatException e){throw new IOException("Invalid PV number",e);}
         if(id>MAX_ID)throw new IOException("PV number out of range");
         if(id>0 && ids.add(id) && ids.size()>MAX_EXTRA+300)throw new IOException("Too many PVs");
+        return id;
     }
     // The ordinary profile lease must cover both selection and native shutdown.
     void prepare() throws IOException{
